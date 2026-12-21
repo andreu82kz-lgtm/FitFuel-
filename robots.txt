@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://effervescent-melba-ff1a95.netlify.app/sitemap.xml
