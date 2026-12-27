@@ -600,7 +600,7 @@ document.getElementById("supportChatForm").addEventListener("submit",async event
  ];
  function addIcons(root){
   (root||document).querySelectorAll('button').forEach(button=>{
-   if(button.querySelector('svg')||button.classList.contains('close')||button.classList.contains('page-btn')||button.classList.contains('add')||button.classList.contains('remove'))return;
+   if(button.querySelector('svg')||button.classList.contains('close')||button.classList.contains('page-btn')||button.classList.contains('add')||button.classList.contains('remove')||/забыли пароль/i.test(button.textContent||''))return;
    const label=(button.getAttribute('aria-label')||button.getAttribute('title')||button.textContent||'').trim();
    const match=icons.find(([pattern])=>pattern.test(label));
    const path=match?match[1]:'<path d="M12 3v18M3 12h18"/>';
