@@ -624,7 +624,6 @@ document.getElementById("supportChatForm").addEventListener("submit",async e=>{
    extra={attachment_path:path,attachment_name:file.name,attachment_type:file.type,attachment_size:file.size};
   }
   const sent=await supabaseClient.from("support_messages").insert({conversation_id:supportCurrentConversationId,sender_id:currentCustomerSession.user.id,body:body||null,...extra});if(sent.error)throw sent.error;
-  const upd=await supabaseClient.from("support_conversations").update({updated_at:new Date().toISOString()}).eq("id",supportCurrentConversationId);if(upd.error)throw upd.error;
   document.getElementById("supportChatText").value="";document.getElementById("supportChatFile").value="";
   await renderSupportMessages();if(supportIsAdmin)await renderAdminSupport();
  }catch(err){alert("Не удалось отправить сообщение: "+(err.message||err));}
