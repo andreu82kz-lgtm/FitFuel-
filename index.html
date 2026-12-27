@@ -133,6 +133,12 @@ footer{padding:50px 0 28px}.foot{gap:40px}.foot-title{font-size:16px}.social-btn
 /* Close buttons hover highlight across all dialogs */
 .close{transition:background-color .18s ease,color .18s ease,box-shadow .18s ease,transform .18s ease;cursor:pointer}
 .close:hover,.close:focus-visible{background:#fff!important;color:#172018!important;box-shadow:0 0 0 2px rgba(255,255,255,.8),0 4px 14px rgba(0,0,0,.16);transform:scale(1.06)}
+/* Final mobile header alignment */
+@media(max-width:650px){
+ header .nav{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;column-gap:12px;row-gap:8px}
+ header .nav>.logo{margin-right:auto}
+ header .nav>.nav-actions{order:3;flex:0 0 100%;width:100%;max-width:100%;margin:0!important;display:flex;justify-content:center!important;align-items:center;flex-wrap:wrap;gap:8px}
+}
 </style>
 </head>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -631,7 +637,7 @@ document.getElementById("supportChatForm").addEventListener("submit",async event
  ];
  function addIcons(root){
   (root||document).querySelectorAll('button').forEach(button=>{
-   if(button.classList.contains('search-button')||button.id==='backToTop'||(button.closest('#loginForm')&&/^войти$/i.test((button.textContent||'').trim()))||button.querySelector('svg')||button.classList.contains('close')||button.classList.contains('page-btn')||button.classList.contains('customer-tab')||button.classList.contains('admin-tab')||button.id==='supportChatSend'||button.classList.contains('account-profile-save')||button.classList.contains('customer-order-save')||button.classList.contains('no-auto-icon')||/^(выйти|отправить|обновить|обновить список|новая категория|добавить в каталог|сохранить оплату|сохранить статус|удалить)$/i.test((button.textContent||'').replace(/[＋↻🗑️✉💬→←↑↓]/g,'').trim())||button.classList.contains('add')||button.classList.contains('remove')||/забыли пароль/i.test(button.textContent||''))return;
+   if(button.classList.contains('search-button')||button.id==='backToTop'||(button.closest('#loginForm')&&/^войти$/i.test((button.textContent||'').trim()))||button.querySelector('svg')||button.classList.contains('close')||button.classList.contains('page-btn')||button.classList.contains('customer-tab')||button.classList.contains('admin-tab')||button.id==='supportChatSend'||button.id==='supportCloseConversation'||button.classList.contains('account-profile-save')||button.classList.contains('customer-order-save')||button.classList.contains('no-auto-icon')||/^(выйти|отправить|обновить|обновить список|новая категория|добавить в каталог|сохранить оплату|сохранить статус|удалить)$/i.test((button.textContent||'').replace(/[＋↻🗑️✉💬→←↑↓]/g,'').trim())||button.classList.contains('add')||button.classList.contains('remove')||/забыли пароль/i.test(button.textContent||''))return;
    const label=(button.getAttribute('aria-label')||button.getAttribute('title')||button.textContent||'').trim();
    const match=icons.find(([pattern])=>pattern.test(label));
    const path=match?match[1]:'<path d="M12 3v18M3 12h18"/>';
