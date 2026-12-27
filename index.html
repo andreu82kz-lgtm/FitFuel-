@@ -474,7 +474,10 @@ async function renderSupportMessages(){
   const {data,error}=await supabaseClient.from("support_messages").select("id,sender_id,body,attachment_path,attachment_name,created_at").eq("conversation_id",id).order("created_at",{ascending:true});
   if(error)throw error;
   if(!data?.length){host.innerHTML='<p class="account-muted">Пока сообщений нет. Напишите нам — мы скоро ответим.</p>';return;}
-  const userId=currentCustomerSession?.user?.id;
+  const {data:userData,error:userError}=await supabaseClient.auth.getUser();
+  if(userError)throw userError;
+  const userId=userData?.user?.id;
+  if(!userId)throw new Error("Сессия пользователя не найдена. Войдите повторно.");
   const rendered=await Promise.all(data.map(async m=>{
    let attachment="";
    if(m.attachment_path){
@@ -528,6 +531,15 @@ document.getElementById("supportChatForm").addEventListener("submit",async event
  }
  button.disabled=true;button.textContent="Отправляем…";
  try{
+  const {data:userData,error:userError}=await supabaseClient.auth.getUser();
+  if(userError)throw userError;
+  const senderId=userData?.user?.id;
+  if(!senderId)throw new Error("Сессия пользователя не найдена. Войдите повторно.");
+  if(supportIsAdmin){
+   const {data:isAdmin,error:adminError}=await supabaseClient.rpc("is_admin");
+   if(adminError)throw adminError;
+   if(isAdmin!==true)throw new Error("Недостаточно прав администратора.");
+  }
   let attachment={};
   if(file){
    const safeName=file.name.replace(/[^a-zA-Z0-9._-]/g,"_").slice(-100)||"attachment";
@@ -536,7 +548,7 @@ document.getElementById("supportChatForm").addEventListener("submit",async event
    if(uploaded.error)throw uploaded.error;
    attachment={attachment_path:path,attachment_name:file.name,attachment_type:file.type,attachment_size:file.size};
   }
-  const sent=await supabaseClient.from("support_messages").insert({conversation_id:supportCurrentConversationId,sender_id:currentCustomerSession.user.id,body:textValue||null,...attachment});
+  const sent=await supabaseClient.from("support_messages").insert({conversation_id:supportCurrentConversationId,sender_id:senderId,body:textValue||null,...attachment});
   if(sent.error)throw sent.error;
   document.getElementById("supportChatText").value="";document.getElementById("supportChatFile").value="";
   await renderSupportMessages();
