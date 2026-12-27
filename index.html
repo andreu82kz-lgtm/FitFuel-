@@ -103,6 +103,18 @@ footer{padding:50px 0 28px}.foot{gap:40px}.foot-title{font-size:16px}.social-btn
 
 #adminButton[hidden]{display:none!important}
 .support-chat-button{display:inline-flex;align-items:center;justify-content:center;gap:9px;min-height:46px;padding:0 16px;border:1px solid transparent;border-radius:14px;background:#c8f169;color:#101820;font-size:13px;font-weight:850;letter-spacing:.01em;text-decoration:none;box-shadow:0 7px 18px rgba(0,0,0,.12);cursor:pointer;transition:transform .2s ease,box-shadow .2s ease,filter .2s ease}.support-chat-button:hover{transform:translateY(-2px);filter:brightness(1.04)}.support-messages{display:flex;flex-direction:column;gap:10px;min-height:180px;max-height:48vh;overflow:auto;padding:12px;background:#f1f5ec;border:1px solid var(--line);border-radius:15px}.support-message{max-width:88%;padding:10px 12px;border-radius:14px;background:#fff;border:1px solid var(--line);overflow-wrap:anywhere}.support-message.mine{align-self:flex-end;background:#e8f5d6;border-color:#d2e9b4}.support-message small{display:block;color:var(--muted);font-size:10px;margin-top:6px}.support-compose{display:grid;grid-template-columns:1fr auto;gap:8px;margin-top:10px}.support-compose textarea{min-height:74px;resize:vertical}.support-compose .support-send{align-self:end;border:0;border-radius:12px;background:#17231c;color:white;padding:12px 16px;font-weight:850;cursor:pointer}.support-file{display:block;margin-top:8px;font-size:12px;color:var(--muted)}.support-list-item{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;padding:12px;margin:7px 0;border:1px solid var(--line);border-radius:12px;background:white;text-align:left;cursor:pointer}@media(max-width:520px){.support-compose{grid-template-columns:1fr}.support-compose .support-send{width:100%}.support-messages{max-height:42vh}.support-chat-button{min-height:43px;padding:0 12px;font-size:12px;border-radius:13px}}
+
+/* Mobile footer alignment and clean back-to-top control */
+@media(max-width:650px){
+ .foot>div{text-align:center}
+ .foot-title{text-align:center}
+ .foot p,.business-details{text-align:center;margin-left:auto;margin-right:auto}
+ .contact-link{width:fit-content;max-width:100%;margin:8px auto;justify-content:center}
+ .social-links{width:100%;justify-content:center;align-items:center;margin-left:auto;margin-right:auto}
+ .social-links>.social-btn,.social-links>.support-chat-button{margin-left:0;margin-right:0}
+ #backToTop{width:auto;min-width:76px;padding:0 13px;font-size:13px;font-weight:850;border-radius:14px}
+ .foot-bottom{text-align:center}
+}
 </style>
 </head>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -157,7 +169,7 @@ footer{padding:50px 0 28px}.foot{gap:40px}.foot-title{font-size:16px}.social-btn
  <div id="adminSupport" style="display:none"><div class="admin-card"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><h3 style="margin:0">Обращения покупателей</h3><button class="admin-action" type="button" onclick="renderAdminSupport()">↻ Обновить</button></div><div id="adminSupportRows"><p class="account-muted">Загружаем обращения…</p></div></div></div>
  <div class="notice">Каталог товаров загружается из Supabase и доступен всем посетителям. Добавление и удаление товаров выполняется через аккаунт администратора. Фотографии до 1,5 МБ сохраняются в поле image_url базы данных; для большого каталога рекомендуется отдельное Supabase Storage. Заказы загружаются из общей базы Supabase. Локальные старые заказы также показываются, если их ещё нет в облачной базе.</div>
 </section></div>
-<button id="backToTop" type="button" aria-label="Наверх" title="Наверх" onclick="window.scrollTo({top:0,behavior:'smooth'})">↑</button>
+<button id="backToTop" type="button" aria-label="Наверх" title="Наверх" onclick="window.scrollTo({top:0,behavior:'smooth'})">Наверх</button>
 <script>
 // Заполните эти значения после создания проекта Supabase.
 const SUPABASE_URL = "https://tsjrovpikdytdefeseus.supabase.co";
@@ -600,7 +612,7 @@ document.getElementById("supportChatForm").addEventListener("submit",async event
  ];
  function addIcons(root){
   (root||document).querySelectorAll('button').forEach(button=>{
-   if(button.querySelector('svg')||button.classList.contains('close')||button.classList.contains('page-btn')||button.classList.contains('add')||button.classList.contains('remove')||/забыли пароль/i.test(button.textContent||''))return;
+   if(button.id==='backToTop'||button.querySelector('svg')||button.classList.contains('close')||button.classList.contains('page-btn')||button.classList.contains('add')||button.classList.contains('remove')||/забыли пароль/i.test(button.textContent||''))return;
    const label=(button.getAttribute('aria-label')||button.getAttribute('title')||button.textContent||'').trim();
    const match=icons.find(([pattern])=>pattern.test(label));
    const path=match?match[1]:'<path d="M12 3v18M3 12h18"/>';
