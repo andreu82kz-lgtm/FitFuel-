@@ -111,7 +111,15 @@ a:focus-visible,button:focus-visible{outline:3px solid #ffb18f;outline-offset:3p
 </div></div>
 </div><div class="foot-bottom">© <span id="year"></span> FitFuel. Все права защищены.</div></div></footer>
 <div class="overlay" id="cartOverlay" onclick="if(event.target===this)closeCart()"><aside class="drawer"><div class="drawer-head"><h2>Ваша корзина</h2><button class="close" onclick="closeCart()">×</button></div><div id="cartItems"></div><div id="cartBottom"></div></aside></div>
-<div class="modal" id="checkoutModal"><div class="modal-card"><div style="display:flex;justify-content:space-between;align-items:center"><h2>Оформление заказа</h2><button class="close" onclick="closeCheckout()">×</button></div><p>Оставьте контакты — мы свяжемся для подтверждения заказа.</p><form id="orderForm"><label class="field"><span>Ваше имя *</span><input name="name" required placeholder="Как к вам обращаться"></label><label class="field"><span>Телефон *</span><input name="phone" required type="tel" placeholder="+7 ___ ___ __ __"></label><label class="field"><span>Город и адрес доставки</span><input name="address" placeholder="Город, улица, дом"></label><label class="field"><span>Способ оплаты</span><select name="payment"><option>Согласовать с продавцом</option><option>Перевод Kaspi</option><option>Наличными при получении</option></select></label><label class="field"><span>Способ доставки</span><select name="delivery_method"><option value="CDEK — до пункта выдачи">CDEK — до пункта выдачи</option><option value="CDEK — курьером">CDEK — курьером</option></select></label><label class="field"><span>Комментарий к заказу</span><textarea name="comment" placeholder="Пожелания к заказу"></textarea></label><button class="submit" type="submit">Сохранить заказ</button><button class="whatsapp-order" type="button" onclick="sendOrderToWhatsApp()">💬 Отправить заказ в WhatsApp</button></form><div class="notice">Заказ сохраняется в этом браузере и отправляется в Supabase, если таблица и политики доступа настроены. Для надёжной работы магазина требуется завершить настройку облачного каталога и серверных функций.</div></div></div>
+<div class="modal" id="checkoutModal"><div class="modal-card"><div style="display:flex;justify-content:space-between;align-items:center"><h2>Оформление заказа</h2><button class="close" onclick="closeCheckout()">×</button></div><p>Оставьте контакты — мы свяжемся для подтверждения заказа.</p><form id="orderForm"><label class="field"><span>Ваше имя *</span><input name="name" required placeholder="Как к вам обращаться"></label><label class="field"><span>Телефон *</span><input name="phone" required type="tel" placeholder="+7 ___ ___ __ __"></label><label class="field"><span>Город и адрес доставки</span><input name="address" placeholder="Город, улица, дом"></label><label class="field"><span>Способ оплаты</span><select name="payment"><option>Согласовать с продавцом</option><option>Перевод Kaspi</option><option>Наличными при получении</option></select></label><label class="field"><span>Способ доставки</span><select name="delivery_method"><option value="CDEK — до пункта выдачи">CDEK — до пункта выдачи</option><option value="CDEK — курьером">CDEK — курьером</option></select></label>
+<div id="cdekFields" style="border:1px solid var(--line);border-radius:13px;padding:13px;margin:12px 0">
+ <b style="display:block;margin-bottom:8px">Доставка CDEK</b>
+ <label class="field"><span>Город получателя</span><input id="cdekCity" placeholder="Например, Алматы" autocomplete="address-level2"></label>
+ <button type="button" class="admin-action" id="cdekFindCity" style="margin:4px 0 10px">Найти город и пункты CDEK</button>
+ <label class="field" id="cdekPointField"><span>Пункт выдачи</span><select id="cdekPoint"><option value="">Сначала найдите город</option></select></label>
+ <div id="cdekResult" class="notice" role="status">Выберите город, затем загрузите доступные пункты выдачи и расчёт доставки.</div>
+ <div id="fitfuelTurnstile" style="margin-top:12px"></div>
+</div><label class="field"><span>Комментарий к заказу</span><textarea name="comment" placeholder="Пожелания к заказу"></textarea></label><button class="submit" type="submit">Сохранить заказ</button><button class="whatsapp-order" type="button" onclick="sendOrderToWhatsApp()">💬 Отправить заказ в WhatsApp</button></form><div class="notice">Заказ сохраняется в этом браузере и отправляется в Supabase, если таблица и политики доступа настроены. Для надёжной работы магазина требуется завершить настройку облачного каталога и серверных функций.</div></div></div>
 
 <div class="login-modal" id="loginModal" onclick="if(event.target===this)closeLogin()"><div class="login-card"><div style="display:flex;justify-content:space-between;align-items:center;gap:12px"><h2>Вход администратора</h2><button class="close" type="button" onclick="closeLogin()">×</button></div><p style="color:var(--muted);font-size:14px">Войдите через аккаунт Supabase с правами администратора.</p><div id="loginMessage" class="login-message"></div><form id="loginForm"><label class="field"><span>Email</span><input name="email" type="email" required autocomplete="username" placeholder="admin@example.com"></label><label class="field"><span>Пароль</span><input name="password" type="password" required autocomplete="current-password" placeholder="Пароль"></label><button class="submit" type="submit">Войти</button></form></div></div>
 <div class="account-modal" id="customerAuthModal" onclick="if(event.target===this)closeCustomerAuth()"><section class="account-card"><div class="account-head"><div><div class="account-kicker">FITFUEL COMMUNITY</div><h2 id="customerAuthTitle">Личный кабинет</h2></div><button class="close" type="button" onclick="closeCustomerAuth()">×</button></div><p class="account-intro" id="customerAuthIntro">Войдите или создайте аккаунт, чтобы видеть свои заказы.</p><div id="customerAuthMessage" class="account-message" role="status" aria-live="polite"></div><form id="customerAuthForm"><label class="field" id="customerNameField" style="display:none"><span>Ваше имя</span><input name="name" autocomplete="name" placeholder="Как к вам обращаться"></label><label class="field"><span>Email</span><input name="email" type="email" required autocomplete="email" placeholder="you@example.com"></label><label class="field"><span>Пароль</span><input name="password" type="password" required minlength="6" autocomplete="current-password" placeholder="Не менее 6 символов"></label><button class="submit" id="customerAuthSubmit" type="submit">Войти</button></form><div class="account-actions"><button type="button" id="customerModeToggle" onclick="toggleCustomerAuthMode()">Создать аккаунт</button><button type="button" onclick="sendPasswordReset()">Забыли пароль?</button></div><div id="passwordRecoveryPanel" style="display:none"><div class="account-section-title">Новый пароль</div><form id="passwordRecoveryForm"><label class="field"><span>Новый пароль</span><input name="newPassword" type="password" required minlength="6" autocomplete="new-password" placeholder="Не менее 6 символов"></label><button class="submit" type="submit">Сохранить новый пароль</button></form></div><p class="account-footnote">При регистрации Supabase может отправить письмо для подтверждения адреса электронной почты.</p></section></div>
@@ -433,6 +441,102 @@ async function checkAdminSession(session){
 document.getElementById("loginForm").addEventListener("submit",async function(e){e.preventDefault();const form=e.target;showLoginMessage("Проверяем данные...");const {data,error}=await supabaseClient.auth.signInWithPassword({email:form.email.value.trim(),password:form.password.value});if(error){showLoginMessage("Ошибка входа: "+error.message);return;}const allowed=await checkAdminSession(data.session);if(!allowed){showLoginMessage("У этого аккаунта нет прав администратора. Для покупателя используйте кнопку «Кабинет».");await supabaseClient.auth.signOut();await checkAdminSession(null);return;}closeLogin();openAdmin();});
 supabaseClient.auth.getSession().then(({data})=>{checkAdminSession(data.session);});
 supabaseClient.auth.onAuthStateChange((event,session)=>{currentCustomerSession=session||null;syncCustomerButton();if(event==="SIGNED_OUT"){const b=document.getElementById("adminButton");if(b)b.hidden=true;closeAdmin();}else if(session){checkAdminSession(session);}if(event==="PASSWORD_RECOVERY"){document.getElementById("customerAuthModal").classList.add("show");document.getElementById("customerAuthForm").style.display="none";document.querySelector(".account-actions").style.display="none";document.getElementById("passwordRecoveryPanel").style.display="block";document.getElementById("customerAuthTitle").textContent="Восстановление пароля";document.getElementById("customerAuthIntro").textContent="Укажите новый пароль для вашего аккаунта FitFuel.";}});
+
+
+const TURNSTILE_SITE_KEY = "0x4AAAAAAHHuERLabH1NQ4OQ";
+const CDEK_FUNCTION_URL = SUPABASE_URL + "/functions/v1/cdek-api";
+let fitfuelTurnstileId = null;
+let fitfuelTurnstileToken = "";
+let fitfuelTurnstileWaiter = null;
+let cdekRecipient = null;
+let cdekSelectedPoint = null;
+function loadTurnstileScript(){
+ if(window.turnstile)return Promise.resolve();
+ return new Promise((resolve,reject)=>{
+  const existing=document.querySelector('script[data-fitfuel-turnstile]');
+  if(existing){existing.addEventListener("load",resolve,{once:true});existing.addEventListener("error",reject,{once:true});return;}
+  const script=document.createElement("script");script.src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";script.async=true;script.defer=true;script.dataset.fitfuelTurnstile="1";script.onload=resolve;script.onerror=reject;document.head.appendChild(script);
+ });
+}
+async function initFitfuelTurnstile(){
+ try{
+  await loadTurnstileScript();
+  if(fitfuelTurnstileId!==null||!document.getElementById("fitfuelTurnstile"))return;
+  fitfuelTurnstileId=window.turnstile.render("#fitfuelTurnstile",{
+   sitekey:TURNSTILE_SITE_KEY,action:"fitfuel_cdek",theme:"light",size:"normal",
+   callback:(token)=>{fitfuelTurnstileToken=token;if(fitfuelTurnstileWaiter){fitfuelTurnstileWaiter.resolve(token);fitfuelTurnstileWaiter=null;}},
+   "expired-callback":()=>{fitfuelTurnstileToken="";},
+   "error-callback":()=>{fitfuelTurnstileToken="";if(fitfuelTurnstileWaiter){fitfuelTurnstileWaiter.reject(new Error("Не удалось пройти проверку Cloudflare. Обновите страницу."));fitfuelTurnstileWaiter=null;}}
+  });
+ }catch(e){console.error("Turnstile init:",e);const box=document.getElementById("cdekResult");if(box)box.textContent="Не удалось загрузить защиту Cloudflare. Проверьте соединение и обновите страницу.";}
+}
+async function freshTurnstileToken(){
+ await initFitfuelTurnstile();
+ if(!window.turnstile||fitfuelTurnstileId===null)throw new Error("Защита Cloudflare ещё загружается. Повторите попытку.");
+ if(fitfuelTurnstileToken){const token=fitfuelTurnstileToken;fitfuelTurnstileToken="";window.turnstile.reset(fitfuelTurnstileId);return token;}
+ return await new Promise((resolve,reject)=>{
+  fitfuelTurnstileWaiter={resolve,reject};
+  try{window.turnstile.reset(fitfuelTurnstileId);}catch(e){fitfuelTurnstileWaiter=null;reject(e);}
+ });
+}
+async function callCdekApi(payload){
+ const token=await freshTurnstileToken();
+ const response=await fetch(CDEK_FUNCTION_URL,{
+  method:"POST",headers:{"Content-Type":"application/json","apikey":SUPABASE_ANON_KEY,"Authorization":"Bearer "+SUPABASE_ANON_KEY},
+  body:JSON.stringify({...payload,turnstile_token:token})
+ });
+ const data=await response.json().catch(()=>({}));
+ if(!response.ok||data.status==="error")throw new Error(data.message||data.error||"Ошибка CDEK");
+ return data;
+}
+async function findCdekCityAndPoints(){
+ const cityInput=document.getElementById("cdekCity"),result=document.getElementById("cdekResult"),button=document.getElementById("cdekFindCity");
+ const cityName=cityInput.value.trim();if(cityName.length<2){alert("Введите название города.");return;}
+ button.disabled=true;button.textContent="Загружаем…";result.textContent="Проверяем запрос и ищем город в справочнике CDEK…";
+ try{
+  const found=await callCdekApi({action:"recipient_city",to_city:cityName});
+  cdekRecipient=found.recipient;
+  const points=await callCdekApi({action:"delivery_points",city_code:Number(cdekRecipient.code),type:"PVZ"});
+  const select=document.getElementById("cdekPoint");
+  select.innerHTML='<option value="">Выберите пункт выдачи</option>';
+  (points.points||[]).forEach(p=>{
+   const option=document.createElement("option");option.value=String(p.code||p.uuid||"");
+   option.textContent=[p.name,p.location?.address,p.address].filter(Boolean).join(" — ")||("Пункт CDEK "+(p.code||""));
+   option.dataset.point=JSON.stringify({code:p.code||null,uuid:p.uuid||null,name:p.name||"",address:p.location?.address||p.address||""});
+   select.appendChild(option);
+  });
+  select.disabled=!(points.points||[]).length;
+  if(!points.points?.length)result.textContent="Город найден, но список ПВЗ пуст. Попробуйте доставку курьером или другой город.";
+  else result.textContent="Город найден: "+cdekRecipient.city+". Загружено пунктов выдачи: "+points.points.length+". Выберите удобный пункт.";
+ }catch(e){cdekRecipient=null;result.textContent=e.message;console.error(e);}
+ finally{button.disabled=false;button.textContent="Найти город и пункты CDEK";}
+}
+document.getElementById("cdekFindCity")?.addEventListener("click",findCdekCityAndPoints);
+document.getElementById("cdekPoint")?.addEventListener("change",async e=>{
+ const opt=e.target.selectedOptions[0];cdekSelectedPoint=null;
+ if(!opt?.value||!cdekRecipient)return;
+ try{
+  cdekSelectedPoint=JSON.parse(opt.dataset.point||"{}");
+  const result=document.getElementById("cdekResult");result.textContent="Рассчитываем ориентировочную стоимость доставки…";
+  const calc=await callCdekApi({action:"calculate",to_city_code:Number(cdekRecipient.code)});
+  const tariffs=calc.tariffs||[];
+  const prices=tariffs.map(t=>Number(t.delivery_sum)).filter(Number.isFinite);
+  const amount=prices.length?Math.min(...prices):null;
+  result.textContent=amount!==null?"Расчёт CDEK (тестовый режим): от "+amount.toLocaleString("ru-KZ")+" ₸. Итоговую стоимость подтвердит магазин.":"Пункт выбран. CDEK не вернул тариф; стоимость уточнит магазин.";
+ }catch(err){document.getElementById("cdekResult").textContent="Пункт выбран, но тариф не рассчитан: "+err.message;}
+});
+const deliverySelect=document.querySelector('#orderForm select[name="delivery_method"]');
+deliverySelect?.addEventListener("change",()=>{
+ const isPickup=deliverySelect.value.includes("пункта выдачи");
+ document.getElementById("cdekPointField").style.display=isPickup?"block":"none";
+});
+const orderFormEl=document.getElementById("orderForm");
+orderFormEl?.addEventListener("submit",e=>{
+ const method=deliverySelect?.value||"";
+ if(method.includes("пункта выдачи")&&(!cdekRecipient||!cdekSelectedPoint)){
+  e.preventDefault();alert("Для доставки до пункта выдачи найдите город и выберите пункт CDEK.");return;
+ }
+});
 
 document.getElementById("year").textContent=new Date().getFullYear();renderFilters();renderProducts();updateCount();
 window.addEventListener("scroll",()=>{const b=document.getElementById("backToTop");if(b)b.classList.toggle("visible",window.scrollY>420);},{passive:true});
