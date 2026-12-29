@@ -231,6 +231,12 @@ function sendOrderToWhatsApp(){saveOrderAndNotify(true);}
 async function saveOrderAndNotify(sendWhatsApp){
  const form=document.getElementById("orderForm"); if(!form.reportValidity())return;
  const data=Object.fromEntries(new FormData(form)), ids=Object.keys(cart);
+ if((data.delivery_method||"").includes("пункта выдачи")){
+  if(!cdekRecipient||!cdekSelectedPoint){alert("Для доставки до пункта выдачи найдите город и выберите пункт CDEK.");return;}
+  data.address=[data.address||cdekRecipient.city,cdekRecipient.city,cdekSelectedPoint.name,cdekSelectedPoint.address].filter(Boolean).join(", ");
+ }else if((data.delivery_method||"").includes("курьером")&&cdekRecipient){
+  data.address=[data.address||"",cdekRecipient.city].filter(Boolean).join(", ");
+ }
  const waWindow=sendWhatsApp?window.open("about:blank","_blank"):null;
  if(!ids.length){alert("Корзина пуста. Добавьте товары перед оформлением.");return;}
  const lines=ids.map(id=>{const p=products.find(x=>x.id==id);return `${p.name} — ${cart[id]} шт. — ${money(p.price*cart[id])}`;});
