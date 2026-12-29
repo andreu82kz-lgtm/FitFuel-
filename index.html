@@ -525,7 +525,7 @@ async function claimDigitalOrder(orderId,button){
  try{
   const {data,error}=await supabaseClient.functions.invoke("digital-delivery",{body:{order_id:orderId}});if(error)throw error;
   const items=data?.delivered_items||[];const card=document.querySelector('#customerDigitalPurchases [data-order-id="'+CSS.escape(orderId)+'"]');
-  if(card){const output=items.map(item=>`<div style="padding:10px 0;border-top:1px solid var(--line)"><b>${escapeAccountText(item.product_name||"Цифровой товар")}</b>${item.secret_value?`<p style="word-break:break-all">${escapeAccountText(item.secret_value)}</p>`:""}${item.file_path?'<p class="account-muted">Файл: обратитесь в поддержку для защищённой ссылки.</p>':""}</div>`).join("");card.insertAdjacentHTML("beforeend",output||'<p class="account-muted">Нет цифровых позиций для выдачи.</p>');}
+  if(card){const output=items.map(item=>`<div style="padding:10px 0;border-top:1px solid var(--line)"><b>${escapeAccountText(item.product_name||"Цифровой товар")}</b>${item.secret_value?`<p style="word-break:break-all">${escapeAccountText(item.secret_value)}</p>`:""}${item.file_url?`<p><a class="admin-action" href="${escapeAccountText(item.file_url)}" target="_blank" rel="noopener noreferrer" download>Скачать файл</a></p><p class="account-muted">Защищённая ссылка действует 10 минут. Если срок истёк, запросите новую.</p>`:""}</div>`).join("");card.insertAdjacentHTML("beforeend",output||'<p class="account-muted">Нет цифровых позиций для выдачи.</p>');}
   if(button){button.textContent="Получено";button.disabled=true;}
  }catch(e){alert("Не удалось получить цифровой товар: "+(e.message||e));if(button){button.disabled=false;button.textContent=old||"Получить цифровой товар";}}
 }
