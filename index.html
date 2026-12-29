@@ -262,6 +262,17 @@ async function saveOrderAndNotify(sendWhatsApp){
  }
  if(!ids.length){alert("Корзина пуста. Добавьте товары перед оформлением.");return;}
  const cartProducts=ids.map(id=>({product:products.find(x=>String(x.id)===String(id)),quantity:Number(cart[id])})).filter(x=>x.product);
+ const {data:sessionData}=await supabaseClient.auth.getSession();
+ currentCustomerSession=sessionData.session||null;
+ syncCustomerButton();
+ const hasDigital=cartProducts.some(x=>x.product.productType==="digital");
+ if(hasDigital&&!sessionData.session?.user?.id){
+  closeCheckout();
+  openCustomerAuth();
+  customerMessage("Для покупки цифровых товаров сначала войдите в аккаунт или создайте его. После оплаты товар будет доступен в личном кабинете.",true);
+  alert("Для покупки цифрового товара необходимо войти в аккаунт или зарегистрироваться.");
+  return;
+ }
  const physicalItems=cartProducts.filter(x=>x.product.productType!=="digital");
  const hasPhysical=physicalItems.length>0;
  if(hasPhysical&&(data.delivery_method||"").includes("пункта выдачи")&&(!cdekRecipient||!cdekSelectedPoint)){alert("Для физических товаров выберите пункт CDEK.");return;}
@@ -270,7 +281,6 @@ async function saveOrderAndNotify(sendWhatsApp){
  const structuredItems=cartProducts.map(({product:p,quantity})=>({product_id:Number(p.id),name:p.name,quantity,price:Number(p.price),product_type:p.productType==="digital"?"digital":"physical",line_total:Number(p.price)*quantity}));
  const total=cartProducts.reduce((sum,{product:p,quantity})=>sum+p.price*quantity,0);
  const orderNumber="FF-"+Date.now().toString().slice(-7);
- const {data:sessionData}=await supabaseClient.auth.getSession();
  const deliveryMethod=hasPhysical?(data.delivery_method||"CDEK — до пункта выдачи"):"Цифровая доставка";
  const order={order_number:orderNumber,created_at:new Date().toISOString(),customer_name:data.name,customer_phone:data.phone,address:hasPhysical?(data.address||""):"",payment:data.payment,delivery_method:deliveryMethod,comment:data.comment||"",items:structuredItems,total_kzt:total,total:total,status:"Новый",payment_status:"pending",user_id:sessionData.session?.user?.id||null};
  const localOrders=JSON.parse(localStorage.getItem("fitfuel_orders")||"[]");
