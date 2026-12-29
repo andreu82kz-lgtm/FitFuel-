@@ -22,7 +22,8 @@ Deno.serve(async (req: Request) => {
     const authClient = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { auth: { persistSession: false, autoRefreshToken: false } });
     const { data: auth, error: authError } = await authClient.auth.getUser(token);
     if (authError || !auth.user) return json({ error: "Сессия недействительна." }, 401);
-    const { data: admin, error: adminError } = await authClient.rpc("is_admin");
+    const userClient = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { auth: { persistSession: false, autoRefreshToken: false }, global: { headers: { Authorization: authorization } } });
+    const { data: admin, error: adminError } = await userClient.rpc("is_admin");
     if (adminError || admin !== true) return json({ error: "Недостаточно прав." }, 403);
 
     const form = await req.formData();
