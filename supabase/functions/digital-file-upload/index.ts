@@ -42,7 +42,7 @@ Deno.serve(async (req: Request) => {
     const path = productId + "/" + crypto.randomUUID() + "-" + cleanName;
     const { error: uploadError } = await service.storage.from("digital-files").upload(path, file, { contentType: file.type || "application/octet-stream", upsert: false });
     if (uploadError) throw uploadError;
-    const { error: inventoryError } = await service.from("digital_inventory").insert({ product_id: productId, file_path: path, status: "available" });
+    const { error: inventoryError } = await userClient.rpc("fitfuel_admin_add_digital_file", { p_product_id: productId, p_file_path: path });
     if (inventoryError) {
       await service.storage.from("digital-files").remove([path]);
       throw inventoryError;
