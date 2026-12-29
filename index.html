@@ -858,7 +858,7 @@ deliverySelect?.addEventListener("change",()=>{
 const orderFormEl=document.getElementById("orderForm");
 orderFormEl?.addEventListener("submit",e=>{
  const method=deliverySelect?.value||"";
- if(method.includes("пункта выдачи")&&(!cdekRecipient||!cdekSelectedPoint)){
+ if(cartHasPhysicalItems()&&method.includes("пункта выдачи")&&(!cdekRecipient||!cdekSelectedPoint)){
   e.preventDefault();alert("Для доставки до пункта выдачи найдите город и выберите пункт CDEK.");return;
  }
 });
