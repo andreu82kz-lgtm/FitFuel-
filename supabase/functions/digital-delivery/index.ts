@@ -76,22 +76,6 @@ Deno.serve(async (req: Request) => {
       return { ...item, file_url: signed.signedUrl };
     }));
 
-    const deliveredItems = Array.isArray(data?.delivered_items) ? data.delivered_items : [];
-    const signedItems = await Promise.all(deliveredItems.map(async (item: Record<string, unknown>) => {
-      const path = typeof item.file_path === "string" ? item.file_path.trim() : "";
-      if (!path) return { ...item, file_url: null };
-      // File paths come only from the database RPC after order ownership and
-      // payment checks; never accept a storage path from the browser.
-      if (path.startsWith("/") || path.split("/").some(part => part === "..") || path.includes("\\\\") || path.length > 1024) {
-        throw new Error("Invalid stored digital file path");
-      }
-      const { data: signed, error: signError } = await serviceClient.storage
-        .from("digital-files")
-        .createSignedUrl(path, 600, { download: true });
-      if (signError || !signed?.signedUrl) throw new Error("Unable to sign digital file");
-      return { ...item, file_url: signed.signedUrl };
-    }));
-
     return json({ ...data, delivered_items: signedItems });
   } catch (_error) {
     return json({ error: "Не удалось подготовить защищённую ссылку. Повторите попытку или обратитесь в поддержку." }, 500);
