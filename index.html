@@ -117,7 +117,7 @@ a:focus-visible,button:focus-visible{outline:3px solid #ffb18f;outline-offset:3p
  <label class="field"><span>Город получателя</span><input id="cdekCity" placeholder="Например, Алматы" autocomplete="address-level2"></label>
  <button type="button" class="admin-action" id="cdekFindCity" style="margin:4px 0 10px">Найти город и пункты CDEK</button>
  <label class="field" id="cdekPointField"><span>Пункт выдачи</span><select id="cdekPoint"><option value="">Сначала найдите город</option></select></label>
- <div id="cdekResult" class="notice" role="status">Выберите город, затем загрузите доступные пункты выдачи и расчёт доставки.</div>
+ <div id="cdekResult" class="notice" role="status">Пройдите проверку Cloudflare ниже, затем найдите город и пункты выдачи CDEK.</div>
  <div id="fitfuelTurnstile" style="margin-top:12px"></div>
 </div><label class="field"><span>Комментарий к заказу</span><textarea name="comment" placeholder="Пожелания к заказу"></textarea></label><button class="submit" type="submit">Сохранить заказ</button><button class="whatsapp-order" type="button" onclick="sendOrderToWhatsApp()">💬 Отправить заказ в WhatsApp</button></form><div class="notice">Заказ сохраняется в этом браузере и отправляется в Supabase, если таблица и политики доступа настроены. Для надёжной работы магазина требуется завершить настройку облачного каталога и серверных функций.</div></div></div>
 
@@ -225,7 +225,7 @@ function removeItem(id){delete cart[id];save();renderCart()}
 function openCart(){renderCart();document.getElementById("cartOverlay").classList.add("show")}
 function closeCart(){document.getElementById("cartOverlay").classList.remove("show")}
 function renderCart(){let ids=Object.keys(cart),items=document.getElementById("cartItems"),bottom=document.getElementById("cartBottom");if(!ids.length){items.innerHTML='<div class="cart-empty"><strong>🛒</strong>Корзина пока пуста<br><small>Добавьте товары из каталога</small></div>';bottom.innerHTML="";return}let total=0;items.innerHTML=ids.map(id=>{let p=products.find(x=>x.id==id),n=cart[id];total+=p.price*n;return `<div class="cart-line"><div class="mini" style="background:${p.bg};overflow:hidden">${p.image?`<img src="${p.image}" alt="" style="width:100%;height:100%;object-fit:contain">`:p.emoji||"📦"}</div><div><b>${p.name}</b><small>${money(p.price)} × ${n}</small><div class="qty"><button onclick="change(${p.id},-1)">−</button>${n}<button onclick="change(${p.id},1)">+</button></div></div><div style="text-align:right"><b>${money(p.price*n)}</b><br><button class="remove" onclick="removeItem(${p.id})">Удалить</button></div></div>`}).join("");bottom.innerHTML=`<div class="total"><span>Итого</span><span>${money(total)}</span></div><button class="checkout" onclick="openCheckout()">Оформить заказ →</button>`}
-function openCheckout(){closeCart();const user=currentCustomerSession?.user;if(user){const f=document.getElementById("orderForm");if(!f.elements.name.value)f.elements.name.value=user.user_metadata?.full_name||"";if(!f.elements.phone.value)f.elements.phone.value=user.user_metadata?.phone||"";if(!f.elements.address.value)f.elements.address.value=user.user_metadata?.default_address||"";}document.getElementById("checkoutModal").classList.add("show")}
+function openCheckout(){closeCart();const user=currentCustomerSession?.user;if(user){const f=document.getElementById("orderForm");if(!f.elements.name.value)f.elements.name.value=user.user_metadata?.full_name||"";if(!f.elements.phone.value)f.elements.phone.value=user.user_metadata?.phone||"";if(!f.elements.address.value)f.elements.address.value=user.user_metadata?.default_address||"";}document.getElementById("checkoutModal").classList.add("show");setTimeout(()=>{if(typeof initFitfuelTurnstile==="function")initFitfuelTurnstile()},100)}
 function closeCheckout(){document.getElementById("checkoutModal").classList.remove("show")}
 function sendOrderToWhatsApp(){saveOrderAndNotify(true);}
 async function saveOrderAndNotify(sendWhatsApp){
@@ -482,7 +482,9 @@ async function freshTurnstileToken(){
  if(fitfuelTurnstileToken){const token=fitfuelTurnstileToken;fitfuelTurnstileToken="";window.turnstile.reset(fitfuelTurnstileId);return token;}
  return await new Promise((resolve,reject)=>{
   fitfuelTurnstileWaiter={resolve,reject};
-  try{window.turnstile.reset(fitfuelTurnstileId);}catch(e){fitfuelTurnstileWaiter=null;reject(e);}
+  // Первый токен создаётся сразу после render; не сбрасываем виджет,
+  // пока покупатель ещё не прошёл первоначальную проверку.
+  try{if(fitfuelTurnstileToken){const token=fitfuelTurnstileToken;fitfuelTurnstileToken="";window.turnstile.reset(fitfuelTurnstileId);fitfuelTurnstileWaiter=null;resolve(token);}}catch(e){fitfuelTurnstileWaiter=null;reject(e);}
  });
 }
 async function callCdekApi(payload){
