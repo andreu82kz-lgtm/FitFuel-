@@ -87,6 +87,9 @@ a:focus-visible,button:focus-visible{outline:3px solid #ffb18f;outline-offset:3p
 @media(max-width:370px){.nav-action{padding:0 8px;font-size:10px}.nav-action span:not(.cart-count){max-width:64px;overflow:hidden;text-overflow:ellipsis}.navlinks{gap:13px}.social-btn{padding:0 10px}}
 
 #adminButton[hidden]{display:none!important}
+
+/* FitFuel Support Chat styles */
+.support-chat-button{display:inline-flex;align-items:center;justify-content:center;gap:9px;min-height:46px;padding:0 16px;border:1px solid transparent;border-radius:14px;background:#c8f169;color:#101820;font-size:13px;font-weight:850;letter-spacing:.01em;text-decoration:none;box-shadow:0 7px 18px rgba(0,0,0,.12);cursor:pointer;transition:transform .2s ease,box-shadow .2s ease,filter .2s ease}.support-chat-button:hover{transform:translateY(-2px);filter:brightness(1.04)}.support-messages{display:flex;flex-direction:column;gap:10px;min-height:180px;max-height:48vh;overflow:auto;padding:12px;background:#f1f5ec;border:1px solid var(--line);border-radius:15px}.support-message{max-width:88%;padding:10px 12px;border-radius:14px;background:#fff;border:1px solid var(--line);overflow-wrap:anywhere}.support-message.mine{align-self:flex-end;background:#e8f5d6;border-color:#d2e9b4}.support-message small{display:block;color:var(--muted);font-size:10px;margin-top:6px}.support-compose{display:grid;grid-template-columns:1fr auto;gap:8px;margin-top:10px}.support-compose textarea{min-height:74px;resize:vertical}.support-compose .support-send{align-self:end;border:0;border-radius:12px;background:#17231c;color:white;padding:12px 16px;font-weight:850;cursor:pointer}.support-file{display:block;margin-top:8px;font-size:12px;color:var(--muted)}.support-list-item{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;padding:12px;margin:7px 0;border:1px solid var(--line);border-radius:12px;background:white;text-align:left;cursor:pointer}#supportCloseConversation{display:inline-flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap;line-height:1;font-size:12px;padding:8px 10px;vertical-align:middle}#supportCloseConversation>svg{width:15px;height:15px;min-width:15px}@media(max-width:520px){.support-compose{grid-template-columns:1fr}.support-compose .support-send{width:100%}.support-messages{max-height:42vh}.support-chat-button{min-height:43px;padding:0 12px;font-size:12px;border-radius:13px}}
 </style>
 </head>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -108,6 +111,7 @@ a:focus-visible,button:focus-visible{outline:3px solid #ffb18f;outline-offset:3p
 <a class="social-btn instagram" href="https://www.instagram.com/andrey82kz/" target="_blank" rel="noopener noreferrer" aria-label="Instagram FitFuel"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><path d="M17.5 6.5h.01"/></svg><span>Instagram</span></a>
 <a class="social-btn telegram" href="https://t.me/andrey82kztelegram" target="_blank" rel="noopener noreferrer" aria-label="Telegram FitFuel"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m22 3-7 18-4-8-8-4 19-6Z"/><path d="m11 13 5-5"/></svg><span>Telegram</span></a>
 <a class="social-btn whatsapp-social" href="https://wa.me/77082736035" target="_blank" rel="noopener noreferrer" aria-label="WhatsApp FitFuel"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 11.5a8.5 8.5 0 0 1-12.6 7.4L3 20l1.2-4.7A8.5 8.5 0 1 1 20.5 11.5Z"/><path d="M8.5 8.2c.4 2.8 2.5 4.9 5.3 5.3l1.1-1.1 2 .9c-.2 1.2-1.1 2-2.4 2-3.8-.2-7.1-3.5-7.3-7.3 0-1.3.8-2.2 2-2.4l.9 2-1.6.6Z"/></svg><span>WhatsApp</span></a>
+<button class="support-chat-button" type="button" onclick="openSupportChat()">✉ Поддержка</button>
 </div></div>
 </div><div class="foot-bottom">© <span id="year"></span> FitFuel. Все права защищены.</div></div></footer>
 <div class="overlay" id="cartOverlay" onclick="if(event.target===this)closeCart()"><aside class="drawer"><div class="drawer-head"><h2>Ваша корзина</h2><button class="close" onclick="closeCart()">×</button></div><div id="cartItems"></div><div id="cartBottom"></div></aside></div>
@@ -125,10 +129,11 @@ a:focus-visible,button:focus-visible{outline:3px solid #ffb18f;outline-offset:3p
 <div class="account-modal" id="customerAuthModal" onclick="if(event.target===this)closeCustomerAuth()"><section class="account-card"><div class="account-head"><div><div class="account-kicker">FITFUEL COMMUNITY</div><h2 id="customerAuthTitle">Личный кабинет</h2></div><button class="close" type="button" onclick="closeCustomerAuth()">×</button></div><p class="account-intro" id="customerAuthIntro">Войдите или создайте аккаунт, чтобы видеть свои заказы.</p><div id="customerAuthMessage" class="account-message" role="status" aria-live="polite"></div><form id="customerAuthForm"><label class="field" id="customerNameField" style="display:none"><span>Ваше имя</span><input name="name" autocomplete="name" placeholder="Как к вам обращаться"></label><label class="field"><span>Email</span><input name="email" type="email" required autocomplete="email" placeholder="you@example.com"></label><label class="field"><span>Пароль</span><input name="password" type="password" required minlength="6" autocomplete="current-password" placeholder="Не менее 6 символов"></label><button class="submit" id="customerAuthSubmit" type="submit">Войти</button></form><div class="account-actions"><button type="button" id="customerModeToggle" onclick="toggleCustomerAuthMode()">Создать аккаунт</button><button type="button" onclick="sendPasswordReset()">Забыли пароль?</button></div><div id="passwordRecoveryPanel" style="display:none"><div class="account-section-title">Новый пароль</div><form id="passwordRecoveryForm"><label class="field"><span>Новый пароль</span><input name="newPassword" type="password" required minlength="6" autocomplete="new-password" placeholder="Не менее 6 символов"></label><button class="submit" type="submit">Сохранить новый пароль</button></form></div><p class="account-footnote">При регистрации Supabase может отправить письмо для подтверждения адреса электронной почты.</p></section></div>
 <div class="account-modal" id="customerAccountModal" onclick="if(event.target===this)closeCustomerAccount()"><section class="account-card account-wide"><div class="account-head"><div><div class="account-kicker">ВАШ FITFUEL</div><h2>Личный кабинет</h2></div><button class="close" type="button" onclick="closeCustomerAccount()">×</button></div><div class="profile-panel"><div class="profile-avatar">FF</div><div class="profile-info"><b id="accountUserName">Покупатель</b><span id="accountUserEmail"></span></div><button class="admin-action" type="button" onclick="signOutCustomer()">Выйти</button></div><div class="account-section-title">Мои данные</div><div class="account-card-fields"><label class="field"><span>Имя</span><input id="accountProfileName" autocomplete="name" placeholder="Ваше имя"></label><label class="field"><span>Телефон</span><input id="accountProfilePhone" type="tel" autocomplete="tel" placeholder="+7 ___ ___ __ __"></label><label class="field"><span>Адрес доставки по умолчанию</span><input id="accountProfileAddress" autocomplete="street-address" placeholder="Город, улица, дом"></label><button class="admin-action" type="button" onclick="saveCustomerProfile()">Сохранить данные</button></div><div class="account-section-title">Мои заказы</div><div id="customerOrderList" class="customer-orders"><p class="account-muted">Загружаем ваши заказы…</p></div><p class="account-footnote">Здесь отображаются заказы, оформленные после входа в аккаунт. Заказы без авторизации не привязываются к профилю.</p></section></div>
 
+<div class="account-modal" id="supportChatModal" onclick="if(event.target===this)closeSupportChat()"><section class="account-card account-wide"><div class="account-head"><div><div class="account-kicker">FITFUEL SUPPORT</div><h2 id="supportChatTitle">Чат поддержки</h2><p id="supportChatSubtitle" class="account-intro">Напишите нам — мы поможем.</p></div><button class="close" type="button" onclick="closeSupportChat()">×</button></div><div id="supportChatMessages" class="support-messages"><p class="account-muted">Загружаем переписку…</p></div><form id="supportChatForm" class="support-compose"><div><textarea id="supportChatText" placeholder="Напишите сообщение…" maxlength="5000"></textarea><label class="support-file">Прикрепить PNG, JPG, PDF или TXT (до 10 МБ)<input id="supportChatFile" type="file" accept="image/png,image/jpeg,application/pdf,text/plain"></label></div><button class="support-send" id="supportChatSend" type="submit">Отправить</button></form><div style="display:flex;justify-content:space-between;gap:10px;align-items:center;margin-top:10px"><small id="supportChatStatus" class="account-muted">Сообщения доступны только участникам обращения.</small><button id="supportCloseConversation" type="button" class="admin-action" style="display:none" onclick="closeSupportConversation()">Закрыть обращение</button></div></section></div>
 <div class="admin-overlay" id="adminOverlay" onclick="if(event.target===this)closeAdmin()"><section class="admin-panel">
  <div class="admin-top"><div><div class="category">Панель управления</div><h2>FitFuel Admin</h2></div><button class="close" onclick="closeAdmin()">×</button></div>
  <div class="stat-grid" id="adminStats"></div>
- <div class="admin-tabs"><button class="admin-tab active" id="tabProducts" onclick="showAdminTab('products')">Товары</button><button class="admin-tab" id="tabOrders" onclick="showAdminTab('orders')">Заказы</button></div>
+ <div class="admin-tabs"><button class="admin-tab active" id="tabProducts" onclick="showAdminTab('products')">Товары</button><button class="admin-tab" id="tabOrders" onclick="showAdminTab('orders')">Заказы</button><button class="admin-tab" id="tabSupport" onclick="showAdminTab('support')">Поддержка</button></div>
  <div id="adminProducts">
   <div class="admin-card"><h3 style="margin-top:0">Добавить новый товар</h3><form class="admin-form" id="productForm">
    <label class="field"><span>Название *</span><input name="name" required placeholder="Например, Портативная колонка"></label>
@@ -144,6 +149,7 @@ a:focus-visible,button:focus-visible{outline:3px solid #ffb18f;outline-offset:3p
   <div class="admin-card"><h3 style="margin-top:0">Каталог товаров</h3><div style="overflow-x:auto"><table class="admin-list"><thead><tr><th>Товар</th><th>Категория / перемещение</th><th>Цена</th><th>Действия</th></tr></thead><tbody id="adminProductRows"></tbody></table></div></div>
  </div>
  <div id="adminOrders" style="display:none"><div class="admin-card"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><h3 style="margin:0">Поступившие заказы</h3><button class="admin-action" type="button" onclick="renderAdminOrders()">↻ Обновить</button></div><div id="adminOrderRows"><p class="account-muted">Загружаем заказы…</p></div></div></div>
+ <div id="adminSupport" style="display:none"><div class="admin-card"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><h3 style="margin:0">Обращения покупателей</h3><button class="admin-action" type="button" onclick="renderAdminSupport()">↻ Обновить</button></div><div id="adminSupportRows"><p class="account-muted">Загружаем обращения…</p></div></div></div>
  <div class="notice">Каталог товаров загружается из Supabase и доступен всем посетителям. Добавление и удаление товаров выполняется через аккаунт администратора. Фотографии до 1,5 МБ сохраняются в поле image_url базы данных; для большого каталога рекомендуется отдельное Supabase Storage. Заказы загружаются из общей базы Supabase. Локальные старые заказы также показываются, если их ещё нет в облачной базе.</div>
 </section></div>
 <button id="backToTop" type="button" aria-label="Наверх" title="Наверх" onclick="window.scrollTo({top:0,behavior:'smooth'})">↑</button>
@@ -258,7 +264,7 @@ document.getElementById("orderForm").addEventListener("submit",e=>{e.preventDefa
 
 function openAdmin(){renderAdmin();document.getElementById("adminOverlay").classList.add("show")}
 function closeAdmin(){document.getElementById("adminOverlay").classList.remove("show")}
-function showAdminTab(tab){let prod=tab==="products";document.getElementById("adminProducts").style.display=prod?"block":"none";document.getElementById("adminOrders").style.display=prod?"none":"block";document.getElementById("tabProducts").classList.toggle("active",prod);document.getElementById("tabOrders").classList.toggle("active",!prod);if(!prod)renderAdminOrders()}
+function showAdminTab(tab){const prod=tab==="products",orders=tab==="orders",support=tab==="support";document.getElementById("adminProducts").style.display=prod?"block":"none";document.getElementById("adminOrders").style.display=orders?"block":"none";document.getElementById("adminSupport").style.display=support?"block":"none";document.getElementById("tabProducts").classList.toggle("active",prod);document.getElementById("tabOrders").classList.toggle("active",orders);document.getElementById("tabSupport").classList.toggle("active",support);if(orders)renderAdminOrders();if(support)renderAdminSupport()}
 async function renderAdmin(){try{const cr=await supabaseClient.from("categories").select("id,name").order("id");if(!cr.error)knownCategories=(cr.data||[]).map(c=>c.name);}catch(e){}let orders=JSON.parse(localStorage.getItem("fitfuel_orders")||"[]");let total=orders.reduce((a,o)=>a+o.total,0);document.getElementById("adminStats").innerHTML=`<div class="stat"><small>Товаров в облачном каталоге</small><b>${products.length}</b></div><div class="stat"><small>Заказов в этом браузере</small><b>${orders.length}</b></div><div class="stat"><small>Сумма локальных заказов</small><b style="font-size:17px">${money(total)}</b></div>`;document.getElementById("adminProductRows").innerHTML=products.map(p=>`<tr><td>${p.image?`<img src="${p.image}" alt="" style="width:42px;height:42px;object-fit:contain;vertical-align:middle;margin-right:6px">`:"📦"} ${p.name}<br><button class="admin-action" style="margin-top:6px" onclick="renameProduct(${p.id})">Переименовать</button></td><td><select aria-label="Категория товара" onchange="moveProduct(${p.id},this.value)" style="max-width:150px;padding:8px;border:1px solid var(--line);border-radius:8px">${[...new Set([...knownCategories,...products.map(x=>x.cat)])].map(c=>`<option value="${c.replace(/\"/g,'&quot;')}" ${p.cat===c?"selected":""}>${c}</option>`).join("")}</select></td><td><b>${money(p.price)}</b></td><td><button class="admin-action" onclick="deleteProduct(${p.id})">Удалить</button></td></tr>`).join("")||'<tr><td colspan="4">Товаров пока нет.</td></tr>';renderCategoryManager();renderAdminOrders()}
 async function renameProduct(id){const p=products.find(x=>x.id===id);if(!p)return;const name=prompt("Новое название товара:",p.name);if(name===null||!name.trim())return;try{const {error}=await supabaseClient.from("products").update({name:name.trim()}).eq("id",id);if(error)throw error;await loadCloudProducts();renderAdmin();}catch(e){alert("Не удалось переименовать товар: "+e.message)}}
 async function moveProduct(id,categoryName){const p=products.find(x=>x.id===id);if(!p||!categoryName||p.cat===categoryName)return;try{const categoryId=await resolveCategoryId(categoryName);const {error}=await supabaseClient.from("products").update({category_id:categoryId,category_name:categoryName}).eq("id",id);if(error)throw error;await loadCloudProducts();renderAdmin();}catch(e){alert("Не удалось переместить товар: "+e.message);renderAdmin()}}
@@ -448,6 +454,145 @@ document.getElementById("loginForm").addEventListener("submit",async function(e)
 supabaseClient.auth.getSession().then(({data})=>{checkAdminSession(data.session);});
 supabaseClient.auth.onAuthStateChange((event,session)=>{currentCustomerSession=session||null;syncCustomerButton();if(event==="SIGNED_OUT"){const b=document.getElementById("adminButton");if(b)b.hidden=true;closeAdmin();}else if(session){checkAdminSession(session);}if(event==="PASSWORD_RECOVERY"){document.getElementById("customerAuthModal").classList.add("show");document.getElementById("customerAuthForm").style.display="none";document.querySelector(".account-actions").style.display="none";document.getElementById("passwordRecoveryPanel").style.display="block";document.getElementById("customerAuthTitle").textContent="Восстановление пароля";document.getElementById("customerAuthIntro").textContent="Укажите новый пароль для вашего аккаунта FitFuel.";}});
 
+
+/* ===== FitFuel Support Chat ===== */
+let supportCurrentConversationId=null;
+let supportCurrentConversationStatus=null;
+let supportIsAdmin=false;
+function setSupportComposeState(){
+ const closed=supportCurrentConversationStatus!=="Открыто";
+ const disabled=closed&&!supportIsAdmin;
+ const form=document.getElementById("supportChatForm");
+ const input=document.getElementById("supportChatText");
+ const file=document.getElementById("supportChatFile");
+ const send=document.getElementById("supportChatSend");
+ if(input){input.disabled=disabled;input.placeholder=disabled?"Обращение закрыто. Откройте новое обращение для продолжения.":"Напишите сообщение…";}
+ if(file)file.disabled=disabled;
+ if(send)send.disabled=disabled;
+ const status=document.getElementById("supportChatStatus");
+ if(status)status.textContent=closed?(supportIsAdmin?"Обращение закрыто. Администратор может отправить ответ.":"Обращение закрыто. Для нового вопроса откройте новое обращение."):(supportIsAdmin?"Открытое обращение — можно отвечать.":"Сообщения доступны только участникам обращения.");
+}
+function supportEscape(value){return String(value??"").replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));}
+function openSupportChat(){
+ if(!currentCustomerSession?.user?.id){openCustomerAuth();customerMessage("Чтобы написать в поддержку, войдите или создайте аккаунт.",true);return;}
+ supportIsAdmin=false;supportCurrentConversationId=null;supportCurrentConversationStatus=null;
+ document.getElementById("supportChatTitle").textContent="Чат поддержки";
+ document.getElementById("supportChatSubtitle").textContent="Ваш личный диалог с командой FitFuel.";
+ document.getElementById("supportCloseConversation").style.display="none";
+ document.getElementById("supportChatModal").classList.add("show");
+ loadCustomerSupportConversation();
+}
+function closeSupportChat(){document.getElementById("supportChatModal").classList.remove("show");}
+async function loadCustomerSupportConversation(){
+ const host=document.getElementById("supportChatMessages");host.innerHTML='<p class="account-muted">Загружаем переписку…</p>';
+ try{
+  const {data,error}=await supabaseClient.from("support_conversations").select("id,status").eq("user_id",currentCustomerSession.user.id).eq("status","Открыто").order("updated_at",{ascending:false}).limit(1).maybeSingle();
+  if(error)throw error;
+  if(data){supportCurrentConversationId=data.id;supportCurrentConversationStatus=data.status;}
+  else{
+   const created=await supabaseClient.from("support_conversations").insert({user_id:currentCustomerSession.user.id,subject:"Обращение в поддержку"}).select("id").single();
+   if(created.error)throw created.error;
+   supportCurrentConversationId=created.data.id;supportCurrentConversationStatus="Открыто";
+  }
+  setSupportComposeState();
+  await renderSupportMessages();
+ }catch(error){host.innerHTML='<p class="account-muted">Не удалось открыть чат: '+supportEscape(error.message||error)+'</p>';}
+}
+async function renderSupportMessages(){
+ const id=supportCurrentConversationId;if(!id)return;
+ const host=document.getElementById("supportChatMessages");host.innerHTML='<p class="account-muted">Загружаем сообщения…</p>';
+ try{
+  const {data,error}=await supabaseClient.from("support_messages").select("id,sender_id,body,attachment_path,attachment_name,created_at").eq("conversation_id",id).order("created_at",{ascending:true});
+  if(error)throw error;
+  if(!data?.length){host.innerHTML='<p class="account-muted">Пока сообщений нет. Напишите нам — мы скоро ответим.</p>';return;}
+  const {data:userData,error:userError}=await supabaseClient.auth.getUser();
+  if(userError)throw userError;
+  const userId=userData?.user?.id;
+  if(!userId)throw new Error("Сессия пользователя не найдена. Войдите повторно.");
+  const rendered=await Promise.all(data.map(async m=>{
+   let attachment="";
+   if(m.attachment_path){
+    const signed=await supabaseClient.storage.from("fitfuel-support").createSignedUrl(m.attachment_path,3600);
+    if(!signed.error&&signed.data?.signedUrl)attachment='<br><a href="'+supportEscape(signed.data.signedUrl)+'" target="_blank" rel="noopener noreferrer">📎 '+supportEscape(m.attachment_name||"Вложение")+'</a>';
+    else attachment='<br><small>Вложение недоступно</small>';
+   }
+   const when=m.created_at?new Date(m.created_at).toLocaleString("ru-KZ"):"";
+   const mine=m.sender_id===userId;
+   const sender=supportIsAdmin?(mine?"Вы (администратор)":"Покупатель"):(mine?"Вы":"Поддержка");
+   return '<div class="support-message '+(mine?"mine":"")+'">'+(m.body?'<div>'+supportEscape(m.body).replace(/\n/g,"<br>")+'</div>':"")+(attachment?attachment:"")+'<small>'+sender+' · '+supportEscape(when)+'</small></div>';
+  }));
+  host.innerHTML=rendered.join("");host.scrollTop=host.scrollHeight;
+ }catch(error){host.innerHTML='<p class="account-muted">Не удалось загрузить сообщения: '+supportEscape(error.message||error)+'</p>';}
+}
+async function renderAdminSupport(){
+ const host=document.getElementById("adminSupportRows");if(!host)return;
+ host.innerHTML='<p class="account-muted">Загружаем обращения…</p>';
+ try{
+  const {data,error}=await supabaseClient.from("support_conversations").select("id,user_id,subject,status,created_at,updated_at").order("updated_at",{ascending:false});
+  if(error)throw error;
+  if(!data?.length){host.innerHTML='<p class="account-muted">Пока обращений нет.</p>';return;}
+  host.innerHTML=data.map(c=>'<button type="button" class="support-list-item" onclick="openAdminSupportConversation(\''+supportEscape(c.id)+'\')"><span><b>'+supportEscape(c.subject||"Обращение")+'</b><br><small>Покупатель: '+supportEscape(c.user_id.slice(0,8))+'… · '+supportEscape(c.updated_at?new Date(c.updated_at).toLocaleString("ru-KZ"):"")+'</small></span><span class="status">'+supportEscape(c.status)+'</span></button>').join("");
+ }catch(error){host.innerHTML='<p class="account-muted">Не удалось загрузить обращения: '+supportEscape(error.message||error)+'</p>';}
+}
+async function openAdminSupportConversation(id){
+ supportIsAdmin=true;supportCurrentConversationId=id;
+ const conversation=await supabaseClient.from("support_conversations").select("status").eq("id",id).single();
+ if(conversation.error){alert("Не удалось открыть обращение: "+conversation.error.message);return;}
+ supportCurrentConversationStatus=conversation.data.status;
+ document.getElementById("supportChatTitle").textContent="Обращение покупателя";
+ document.getElementById("supportChatSubtitle").textContent="Ответьте покупателю. Вложения открываются по защищённой временной ссылке.";
+ document.getElementById("supportCloseConversation").style.display="inline-block";
+ document.getElementById("supportChatModal").classList.add("show");
+ setSupportComposeState();
+ await renderSupportMessages();
+}
+async function closeSupportConversation(){
+ if(!supportIsAdmin||!supportCurrentConversationId)return;
+ if(!confirm("Закрыть это обращение?"))return;
+ const {error}=await supabaseClient.from("support_conversations").update({status:"Закрыто",updated_at:new Date().toISOString()}).eq("id",supportCurrentConversationId);
+ if(error){alert("Не удалось закрыть обращение: "+error.message);return;}
+ supportCurrentConversationStatus="Закрыто";setSupportComposeState();
+ closeSupportChat();await renderAdminSupport();
+}
+document.getElementById("supportChatForm").addEventListener("submit",async event=>{
+ event.preventDefault();
+ if(!supportCurrentConversationId)return;
+ if(supportCurrentConversationStatus!=="Открыто"&&!supportIsAdmin){alert("Обращение закрыто. Откройте новое обращение для продолжения.");return;}
+ const button=document.getElementById("supportChatSend"),textValue=document.getElementById("supportChatText").value.trim(),file=document.getElementById("supportChatFile").files[0];
+ if(!textValue&&!file){alert("Напишите сообщение или прикрепите файл.");return;}
+ if(file){
+  const allowed=["image/png","image/jpeg","application/pdf","text/plain"];
+  if(!allowed.includes(file.type)){alert("Разрешены только PNG, JPG, PDF и TXT.");return;}
+  if(file.size>10*1024*1024){alert("Размер файла не должен превышать 10 МБ.");return;}
+ }
+ button.disabled=true;button.textContent="Отправляем…";
+ try{
+  const {data:userData,error:userError}=await supabaseClient.auth.getUser();
+  if(userError)throw userError;
+  const senderId=userData?.user?.id;
+  if(!senderId)throw new Error("Сессия пользователя не найдена. Войдите повторно.");
+  if(supportIsAdmin){
+   const {data:isAdmin,error:adminError}=await supabaseClient.rpc("is_admin");
+   if(adminError)throw adminError;
+   if(isAdmin!==true)throw new Error("Недостаточно прав администратора.");
+  }
+  let attachment={};
+  if(file){
+   const safeName=file.name.replace(/[^a-zA-Z0-9._-]/g,"_").slice(-100)||"attachment";
+   const path=supportCurrentConversationId+"/"+Date.now()+"_"+safeName;
+   const uploaded=await supabaseClient.storage.from("fitfuel-support").upload(path,file,{contentType:file.type,upsert:false});
+   if(uploaded.error)throw uploaded.error;
+   attachment={attachment_path:path,attachment_name:file.name,attachment_type:file.type,attachment_size:file.size};
+  }
+  const sent=await supabaseClient.from("support_messages").insert({conversation_id:supportCurrentConversationId,sender_id:senderId,body:textValue||null,...attachment});
+  if(sent.error)throw sent.error;
+  document.getElementById("supportChatText").value="";document.getElementById("supportChatFile").value="";
+  await renderSupportMessages();
+  if(supportIsAdmin)await renderAdminSupport();
+ }catch(error){alert("Не удалось отправить сообщение: "+(error.message||error));}
+ finally{button.disabled=false;button.textContent="Отправить";}
+});
+/* ===== End FitFuel Support Chat ===== */
 
 const TURNSTILE_SITE_KEY = "0x4AAAAAAHHuERLabH1NQ4OQ";
 const CDEK_FUNCTION_URL = SUPABASE_URL + "/functions/v1/cdek-api";
