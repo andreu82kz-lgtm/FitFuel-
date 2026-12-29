@@ -501,7 +501,7 @@ async function loadCustomerOrders(){
  try{
   const {data,error}=await supabaseClient.from("orders").select("id,order_number,created_at,items,total_kzt,status,address,payment,delivery_method,payment_status").eq("user_id",currentCustomerSession.user.id).order("created_at",{ascending:false});
   if(error)throw error;
-  if(!data?.length){host.innerHTML='<p class="account-muted">Пока нет заказов, оформленных из этого аккаунта. Добавьте товары в корзину и оформите первый заказ!</p>';return;}
+  if(!data?.length){host.innerHTML='<p class="account-muted">Пока нет заказов, оформленных из этого аккаунта. Добавьте товары в корзину и оформите первый заказ!</p>';await loadCustomerDigitalPurchases([]);return;}
   host.innerHTML=data.map(order=>{
    const items=Array.isArray(order.items)?order.items.map(x=>typeof x==="string"?x:escapeAccountText(x.name||"Товар")+" — "+Number(x.quantity||1)+" шт.").join("<br>"):"Состав заказа";
    const total=Number(order.total_kzt)||0;
