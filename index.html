@@ -457,11 +457,25 @@ supabaseClient.auth.onAuthStateChange((event,session)=>{currentCustomerSession=s
 
 /* ===== FitFuel Support Chat ===== */
 let supportCurrentConversationId=null;
+let supportCurrentConversationStatus=null;
 let supportIsAdmin=false;
+function setSupportComposeState(){
+ const closed=supportCurrentConversationStatus!=="Открыто";
+ const disabled=closed&&!supportIsAdmin;
+ const form=document.getElementById("supportChatForm");
+ const input=document.getElementById("supportChatText");
+ const file=document.getElementById("supportChatFile");
+ const send=document.getElementById("supportChatSend");
+ if(input){input.disabled=disabled;input.placeholder=disabled?"Обращение закрыто. Откройте новое обращение для продолжения.":"Напишите сообщение…";}
+ if(file)file.disabled=disabled;
+ if(send)send.disabled=disabled;
+ const status=document.getElementById("supportChatStatus");
+ if(status)status.textContent=closed?(supportIsAdmin?"Обращение закрыто. Администратор может отправить ответ.":"Обращение закрыто. Для нового вопроса откройте новое обращение."):(supportIsAdmin?"Открытое обращение — можно отвечать.":"Сообщения доступны только участникам обращения.");
+}
 function supportEscape(value){return String(value??"").replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));}
 function openSupportChat(){
  if(!currentCustomerSession?.user?.id){openCustomerAuth();customerMessage("Чтобы написать в поддержку, войдите или создайте аккаунт.",true);return;}
- supportIsAdmin=false;supportCurrentConversationId=null;
+ supportIsAdmin=false;supportCurrentConversationId=null;supportCurrentConversationStatus=null;
  document.getElementById("supportChatTitle").textContent="Чат поддержки";
  document.getElementById("supportChatSubtitle").textContent="Ваш личный диалог с командой FitFuel.";
  document.getElementById("supportCloseConversation").style.display="none";
@@ -474,12 +488,13 @@ async function loadCustomerSupportConversation(){
  try{
   const {data,error}=await supabaseClient.from("support_conversations").select("id,status").eq("user_id",currentCustomerSession.user.id).eq("status","Открыто").order("updated_at",{ascending:false}).limit(1).maybeSingle();
   if(error)throw error;
-  if(data)supportCurrentConversationId=data.id;
+  if(data){supportCurrentConversationId=data.id;supportCurrentConversationStatus=data.status;}
   else{
    const created=await supabaseClient.from("support_conversations").insert({user_id:currentCustomerSession.user.id,subject:"Обращение в поддержку"}).select("id").single();
    if(created.error)throw created.error;
-   supportCurrentConversationId=created.data.id;
+   supportCurrentConversationId=created.data.id;supportCurrentConversationStatus="Открыто";
   }
+  setSupportComposeState();
   await renderSupportMessages();
  }catch(error){host.innerHTML='<p class="account-muted">Не удалось открыть чат: '+supportEscape(error.message||error)+'</p>';}
 }
@@ -521,11 +536,14 @@ async function renderAdminSupport(){
 }
 async function openAdminSupportConversation(id){
  supportIsAdmin=true;supportCurrentConversationId=id;
+ const conversation=await supabaseClient.from("support_conversations").select("status").eq("id",id).single();
+ if(conversation.error){alert("Не удалось открыть обращение: "+conversation.error.message);return;}
+ supportCurrentConversationStatus=conversation.data.status;
  document.getElementById("supportChatTitle").textContent="Обращение покупателя";
  document.getElementById("supportChatSubtitle").textContent="Ответьте покупателю. Вложения открываются по защищённой временной ссылке.";
  document.getElementById("supportCloseConversation").style.display="inline-block";
  document.getElementById("supportChatModal").classList.add("show");
- document.getElementById("supportChatStatus").textContent="Администраторский просмотр";
+ setSupportComposeState();
  await renderSupportMessages();
 }
 async function closeSupportConversation(){
@@ -533,11 +551,13 @@ async function closeSupportConversation(){
  if(!confirm("Закрыть это обращение?"))return;
  const {error}=await supabaseClient.from("support_conversations").update({status:"Закрыто",updated_at:new Date().toISOString()}).eq("id",supportCurrentConversationId);
  if(error){alert("Не удалось закрыть обращение: "+error.message);return;}
+ supportCurrentConversationStatus="Закрыто";setSupportComposeState();
  closeSupportChat();await renderAdminSupport();
 }
 document.getElementById("supportChatForm").addEventListener("submit",async event=>{
  event.preventDefault();
  if(!supportCurrentConversationId)return;
+ if(supportCurrentConversationStatus!=="Открыто"&&!supportIsAdmin){alert("Обращение закрыто. Откройте новое обращение для продолжения.");return;}
  const button=document.getElementById("supportChatSend"),textValue=document.getElementById("supportChatText").value.trim(),file=document.getElementById("supportChatFile").files[0];
  if(!textValue&&!file){alert("Напишите сообщение или прикрепите файл.");return;}
  if(file){
