@@ -225,7 +225,7 @@ function removeItem(id){delete cart[id];save();renderCart()}
 function openCart(){renderCart();document.getElementById("cartOverlay").classList.add("show")}
 function closeCart(){document.getElementById("cartOverlay").classList.remove("show")}
 function renderCart(){let ids=Object.keys(cart),items=document.getElementById("cartItems"),bottom=document.getElementById("cartBottom");if(!ids.length){items.innerHTML='<div class="cart-empty"><strong>🛒</strong>Корзина пока пуста<br><small>Добавьте товары из каталога</small></div>';bottom.innerHTML="";return}let total=0;items.innerHTML=ids.map(id=>{let p=products.find(x=>x.id==id),n=cart[id];total+=p.price*n;return `<div class="cart-line"><div class="mini" style="background:${p.bg};overflow:hidden">${p.image?`<img src="${p.image}" alt="" style="width:100%;height:100%;object-fit:contain">`:p.emoji||"📦"}</div><div><b>${p.name}</b><small>${money(p.price)} × ${n}</small><div class="qty"><button onclick="change(${p.id},-1)">−</button>${n}<button onclick="change(${p.id},1)">+</button></div></div><div style="text-align:right"><b>${money(p.price*n)}</b><br><button class="remove" onclick="removeItem(${p.id})">Удалить</button></div></div>`}).join("");bottom.innerHTML=`<div class="total"><span>Итого</span><span>${money(total)}</span></div><button class="checkout" onclick="openCheckout()">Оформить заказ →</button>`}
-function openCheckout(){closeCart();const user=currentCustomerSession?.user;if(user){const f=document.getElementById("orderForm");if(!f.elements.name.value)f.elements.name.value=user.user_metadata?.full_name||"";if(!f.elements.phone.value)f.elements.phone.value=user.user_metadata?.phone||"";if(!f.elements.address.value)f.elements.address.value=user.user_metadata?.default_address||"";}document.getElementById("checkoutModal").classList.add("show");setTimeout(()=>{if(typeof initFitfuelTurnstile==="function")initFitfuelTurnstile()},100)}
+function openCheckout(){closeCart();const user=currentCustomerSession?.user;if(user){const f=document.getElementById("orderForm");if(!f.elements.name.value)f.elements.name.value=user.user_metadata?.full_name||"";if(!f.elements.phone.value)f.elements.phone.value=user.user_metadata?.phone||"";if(!f.elements.address.value)f.elements.address.value=user.user_metadata?.default_address||"";}document.getElementById("checkoutModal").classList.add("show");requestAnimationFrame(()=>requestAnimationFrame(()=>{if(typeof initFitfuelTurnstile==="function")initFitfuelTurnstile()}))}
 function closeCheckout(){document.getElementById("checkoutModal").classList.remove("show")}
 function sendOrderToWhatsApp(){saveOrderAndNotify(true);}
 async function saveOrderAndNotify(sendWhatsApp){
@@ -462,45 +462,74 @@ function loadTurnstileScript(){
  if(fitfuelTurnstileScriptPromise)return fitfuelTurnstileScriptPromise;
  fitfuelTurnstileScriptPromise=new Promise((resolve,reject)=>{
   let script=document.querySelector('script[data-fitfuel-turnstile]');
+  let attempts=0;
+  const waitForApi=()=>{
+   if(window.turnstile&&typeof window.turnstile.render==="function"){resolve();return;}
+   if(attempts++>=80){reject(new Error("Cloudflare не ответил. Проверьте подключение к интернету и блокировщик рекламы."));return;}
+   setTimeout(waitForApi,100);
+  };
+  const onLoad=()=>waitForApi();
+  const onError=()=>reject(new Error("Браузер не смог загрузить Cloudflare. Проверьте блокировщик рекламы, VPN или настройки сети."));
   if(!script){
    script=document.createElement("script");
    script.src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
    script.async=true;script.defer=true;script.dataset.fitfuelTurnstile="1";
+   script.addEventListener("load",onLoad,{once:true});
+   script.addEventListener("error",onError,{once:true});
    document.head.appendChild(script);
+  }else if(window.turnstile&&typeof window.turnstile.render==="function"){
+   resolve();
+  }else{
+   // Если тег уже присутствует, но API ещё не готов, ждём появления API.
+   waitForApi();
   }
-  let attempts=0;
-  const check=()=>{
-   if(window.turnstile&&typeof window.turnstile.render==="function"){resolve();return;}
-   if(attempts++>40){reject(new Error("Cloudflare загрузился, но API проверки не появился. Проверьте блокировщик рекламы или настройки сети."));return;}
-   setTimeout(check,150);
-  };
-  script.addEventListener("load",check,{once:true});
-  script.addEventListener("error",()=>reject(new Error("Не удалось загрузить Cloudflare. Отключите блокировщик для сайта и обновите страницу.")),{once:true});
-  if(window.turnstile&&typeof window.turnstile.render==="function")resolve();
-  else if(script.dataset.loaded==="1")check();
-  script.addEventListener("load",()=>{script.dataset.loaded="1";},{once:true});
  });
  return fitfuelTurnstileScriptPromise;
 }
 async function initFitfuelTurnstile(){
  const host=document.getElementById("fitfuelTurnstile");
  if(!host)return;
- host.style.display="block";host.style.minHeight="70px";host.style.visibility="visible";
+ host.style.display="block";host.style.minHeight="78px";host.style.visibility="visible";
  if(fitfuelTurnstileId!==null)return;
+ host.textContent="Загружаем проверку Cloudflare…";
  try{
   await loadTurnstileScript();
-  if(!window.turnstile||typeof window.turnstile.render!=="function")throw new Error("API Cloudflare не готов.");
-  fitfuelTurnstileId=window.turnstile.render(host,{
-   sitekey:TURNSTILE_SITE_KEY,action:"fitfuel_cdek",theme:"light",size:"flexible",appearance:"always",
-   callback:(token)=>{fitfuelTurnstileToken=token;if(fitfuelTurnstileWaiter){fitfuelTurnstileWaiter.resolve(token);fitfuelTurnstileWaiter=null;}const box=document.getElementById("cdekResult");if(box)box.textContent="Проверка пройдена. Теперь можно искать город CDEK.";},
-   "expired-callback":()=>{fitfuelTurnstileToken="";},
-   "error-callback":(code)=>{fitfuelTurnstileToken="";const box=document.getElementById("cdekResult");if(box)box.textContent="Cloudflare не смог показать проверку (код "+String(code||"неизвестен")+"). Проверьте блокировщик рекламы, VPN или настройки домена в Cloudflare.";if(fitfuelTurnstileWaiter){fitfuelTurnstileWaiter.reject(new Error("Проверка Cloudflare не загрузилась. Обновите страницу."));fitfuelTurnstileWaiter=null;}}
+  if(!window.turnstile||typeof window.turnstile.render!=="function")throw new Error("Cloudflare API не готов.");
+  host.textContent="";
+  const widgetId=window.turnstile.render(host,{
+   sitekey:TURNSTILE_SITE_KEY,
+   action:"fitfuel_cdek",
+   theme:"light",
+   size:"normal",
+   appearance:"always",
+   callback:(token)=>{
+    fitfuelTurnstileToken=token;
+    if(fitfuelTurnstileWaiter){fitfuelTurnstileWaiter.resolve(token);fitfuelTurnstileWaiter=null;}
+    const box=document.getElementById("cdekResult");
+    if(box)box.textContent="Проверка пройдена. Теперь можно загружать данные CDEK.";
+   },
+   "expired-callback":()=>{
+    fitfuelTurnstileToken="";
+    const box=document.getElementById("cdekResult");
+    if(box)box.textContent="Проверка Cloudflare истекла. Пройдите её ещё раз.";
+   },
+   "error-callback":(code)=>{
+    fitfuelTurnstileToken="";
+    const msg="Cloudflare не смог показать проверку (код "+String(code||"неизвестен")+"). Проверьте Site Key, разрешённый домен и блокировщик рекламы.";
+    host.textContent=msg;
+    const box=document.getElementById("cdekResult");if(box)box.textContent=msg;
+    if(fitfuelTurnstileWaiter){fitfuelTurnstileWaiter.reject(new Error(msg));fitfuelTurnstileWaiter=null;}
+   }
   });
-  if(host.childElementCount===0)throw new Error("Cloudflare не создал виджет проверки. Проверьте Site Key и разрешённый домен.");
+  if(widgetId===undefined||widgetId===null)throw new Error("Cloudflare не создал виджет. Проверьте Site Key и домен в панели Cloudflare.");
+  fitfuelTurnstileId=widgetId;
+  // Не проверяем childElementCount сразу после render: iframe Cloudflare
+  // появляется асинхронно, и прежняя проверка ошибочно стирала виджет.
  }catch(e){
-  console.error("Turnstile init:",e);
-  host.textContent="Не удалось показать проверку Cloudflare. "+(e.message||"Проверьте настройки сайта.");
-  const box=document.getElementById("cdekResult");if(box)box.textContent=host.textContent;
+  console.error("FitFuel Turnstile:",e);
+  const msg="Не удалось загрузить проверку: "+(e.message||"ошибка Cloudflare");
+  host.textContent=msg;
+  const box=document.getElementById("cdekResult");if(box)box.textContent=msg;
  }
 }
 async function freshTurnstileToken(){
