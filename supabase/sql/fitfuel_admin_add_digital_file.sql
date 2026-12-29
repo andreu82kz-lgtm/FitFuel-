@@ -18,7 +18,7 @@ begin
      or length(p_file_path) > 1024
      or p_file_path like '/%'
      or p_file_path like '%..%'
-     or p_file_path like '%\%' then
+     or position(chr(92) in p_file_path) > 0 then
     raise exception 'Некорректный товар или путь файла' using errcode = '22023';
   end if;
   if not exists (
