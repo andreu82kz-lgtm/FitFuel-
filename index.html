@@ -460,16 +460,20 @@ let fitfuelTurnstileScriptPromise = null;
 function loadTurnstileScript(){
  if(window.turnstile&&typeof window.turnstile.render==="function")return Promise.resolve();
  if(fitfuelTurnstileScriptPromise)return fitfuelTurnstileScriptPromise;
- fitfuelTurnstileScriptPromise=new Promise((resolve,reject)=>{
+ const attempt=new Promise((resolve,reject)=>{
   let script=document.querySelector('script[data-fitfuel-turnstile]');
-  let attempts=0;
+  let attempts=0,settled=false;
+  const finish=(error)=>{
+   if(settled)return;settled=true;
+   if(error)reject(error);else resolve();
+  };
   const waitForApi=()=>{
-   if(window.turnstile&&typeof window.turnstile.render==="function"){resolve();return;}
-   if(attempts++>=80){reject(new Error("Cloudflare не ответил. Проверьте подключение к интернету и блокировщик рекламы."));return;}
+   if(window.turnstile&&typeof window.turnstile.render==="function"){finish();return;}
+   if(attempts++>=100){finish(new Error("Cloudflare не ответил за 10 секунд. Проверьте блокировщик рекламы, VPN и доступ к challenges.cloudflare.com."));return;}
    setTimeout(waitForApi,100);
   };
   const onLoad=()=>waitForApi();
-  const onError=()=>reject(new Error("Браузер не смог загрузить Cloudflare. Проверьте блокировщик рекламы, VPN или настройки сети."));
+  const onError=()=>finish(new Error("Браузер заблокировал загрузку Cloudflare. Разрешите challenges.cloudflare.com и обновите страницу."));
   if(!script){
    script=document.createElement("script");
    script.src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
@@ -477,12 +481,18 @@ function loadTurnstileScript(){
    script.addEventListener("load",onLoad,{once:true});
    script.addEventListener("error",onError,{once:true});
    document.head.appendChild(script);
-  }else if(window.turnstile&&typeof window.turnstile.render==="function"){
-   resolve();
   }else{
-   // Если тег уже присутствует, но API ещё не готов, ждём появления API.
-   waitForApi();
+   script.addEventListener("error",onError,{once:true});
+   if(window.turnstile&&typeof window.turnstile.render==="function")finish();
+   else waitForApi();
   }
+ });
+ fitfuelTurnstileScriptPromise=attempt.catch(error=>{
+  // Разрешаем повторную попытку при следующем открытии оформления заказа.
+  fitfuelTurnstileScriptPromise=null;
+  const old=document.querySelector('script[data-fitfuel-turnstile]');
+  if(old&&!window.turnstile)old.remove();
+  throw error;
  });
  return fitfuelTurnstileScriptPromise;
 }
