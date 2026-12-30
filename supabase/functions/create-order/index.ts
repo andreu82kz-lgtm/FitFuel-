@@ -32,9 +32,11 @@ Deno.serve(async (req: Request) => {
     const token = authorization.slice("Bearer ".length).trim();
     let userId: string | null = null;
 
-    // The public anon key represents a guest checkout. Any other bearer token
-    // must resolve to a real Supabase Auth user before it can be attached to an order.
-    if (token !== SUPABASE_ANON_KEY) {
+    // Guest requests use the project's public API key. FitFuel's frontend uses
+    // the modern sb_publishable_ key; older builds may still use the legacy anon JWT.
+    // Signed-in requests carry a user access token and must be verified with Auth.
+    const isGuestApiKey = token === SUPABASE_ANON_KEY || token.startsWith("sb_publishable_");
+    if (!isGuestApiKey) {
       const authClient = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
         auth: { persistSession: false, autoRefreshToken: false },
       });
