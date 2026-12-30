@@ -283,8 +283,10 @@ async function saveOrderAndNotify(sendWhatsApp){
  const deliveryMethod=hasPhysical?(data.delivery_method||"CDEK — до пункта выдачи"):"Цифровая доставка";
  let serverOrder;
  try{
+  const turnstileToken=hasPhysical?await freshTurnstileToken():"";
   const {data:createdOrder,error:createError}=await supabaseClient.functions.invoke("create-order",{
    body:{
+    turnstile_token:turnstileToken,
     customer_name:data.name,
     customer_phone:data.phone,
     address:hasPhysical?(data.address||""):"",
