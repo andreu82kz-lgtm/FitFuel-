@@ -14,7 +14,7 @@ CREATE TABLE IF NOT EXISTS public.fitfuel_order_requests (
   idempotency_key uuid PRIMARY KEY,
   request_hash text NOT NULL CHECK (request_hash ~ '^[a-f0-9]{64}$'),
   user_id uuid NULL,
-  order_id uuid NOT NULL REFERENCES public.orders(id) ON DELETE RESTRICT,
+  order_id uuid NULL REFERENCES public.orders(id) ON DELETE RESTRICT,
   created_at timestamptz NOT NULL DEFAULT now()
 );
 
@@ -111,7 +111,7 @@ BEGIN
   -- Claim the key first. A concurrent retry waits on the unique key and then
   -- receives the already-created order. Any later failure rolls this insert back.
   INSERT INTO public.fitfuel_order_requests(idempotency_key, request_hash, user_id, order_id)
-  VALUES (p_idempotency_key, p_request_hash, p_user_id, gen_random_uuid())
+  VALUES (p_idempotency_key, p_request_hash, p_user_id, NULL)
   ON CONFLICT (idempotency_key) DO NOTHING;
 
   IF NOT FOUND THEN
