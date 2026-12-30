@@ -143,15 +143,25 @@ async function findCity(
     );
   }
 
-  const exact = cities.find((city: any) =>
-    String(city.city || "").toLowerCase() ===
-    cityName.trim().toLowerCase()
+  const normalizeCityName = (value: unknown) =>
+    String(value || "").trim().toLocaleLowerCase("ru-RU").replace(/ё/g, "е");
+  const requestedName = normalizeCityName(cityName);
+  const exactMatches = cities.filter((city: any) =>
+    normalizeCityName(city.city) === requestedName
   );
 
-  const city = exact || cities[0];
+  if (exactMatches.length !== 1) {
+    throw new Error(
+      exactMatches.length > 1
+        ? "CDEK вернул несколько совпадений. Уточните название города."
+        : `Точного совпадения для города "${cityName}" нет. Укажите полное название города.`,
+    );
+  }
 
-  if (!city.code) {
-    throw new Error("CDEK не вернул код города");
+  const city = exactMatches[0];
+
+  if (!Number.isSafeInteger(Number(city.code)) || Number(city.code) <= 0) {
+    throw new Error("CDEK не вернул корректный код города");
   }
 
   return city;
