@@ -22,25 +22,61 @@ Deno.serve(async (req: Request) => {
 
   try {
     const authorization = req.headers.get("Authorization") || "";
-    if (!authorization.startsWith("Bearer ")) return json({ error: "Требуется подключение к магазину." }, 401);
+    const apiKey = req.headers.get("apikey") || "";
 
-    const { SUPABASE_URL, SUPABASE_ANON_KEY, SUPABASE_SERVICE_ROLE_KEY } = Deno.env.toObject();
-    if (!SUPABASE_URL || !SUPABASE_ANON_KEY || !SUPABASE_SERVICE_ROLE_KEY) {
+    const {
+      SUPABASE_URL,
+      SUPABASE_ANON_KEY,
+      SUPABASE_PUBLISHABLE_KEYS,
+      SUPABASE_SERVICE_ROLE_KEY,
+    } = Deno.env.toObject();
+
+    if (!SUPABASE_URL || !SUPABASE_SERVICE_ROLE_KEY) {
       throw new Error("Server configuration unavailable");
     }
 
-    const token = authorization.slice("Bearer ".length).trim();
-    let userId: string | null = null;
+    // New Supabase publishable keys are provided to Edge Functions as a JSON map.
+    // Keep the legacy anon key as a migration fallback for older clients/projects.
+    let configuredPublishableKeys: string[] = [];
+    if (SUPABASE_PUBLISHABLE_KEYS) {
+      try {
+        const parsed = JSON.parse(SUPABASE_PUBLISHABLE_KEYS);
+        if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
+          configuredPublishableKeys = Object.values(parsed).filter(
+            (value): value is string => typeof value === "string" && value.length > 0,
+          );
+        }
+      } catch {
+        throw new Error("Invalid Supabase publishable-key configuration");
+      }
+    }
 
-    // Guest requests must use this project's exact configured public API key.
-    // Do not trust arbitrary tokens solely because they have an sb_publishable_ prefix.
-    // Signed-in requests carry a user access token and must be verified with Auth.
-    const isGuestApiKey = token === SUPABASE_ANON_KEY;
-    if (!isGuestApiKey) {
-      const authClient = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+    const allowedPublicKeys = new Set([
+      ...configuredPublishableKeys,
+      ...(SUPABASE_ANON_KEY ? [SUPABASE_ANON_KEY] : []),
+    ]);
+    if (!apiKey || !allowedPublicKeys.has(apiKey)) {
+      return json({ error: "Ключ приложения не распознан." }, 401);
+    }
+
+    let userId: string | null = null;
+    const bearerToken = authorization.startsWith("Bearer ")
+      ? authorization.slice("Bearer ".length).trim()
+      : "";
+
+    // Unauthenticated calls from the current supabase-js client send only apikey.
+    // Signed-in calls send their user's JWT in Authorization and the public key in apikey.
+    // A legacy anon JWT may still appear in Authorization on older clients.
+    const isLegacyAnonBearer = Boolean(bearerToken && SUPABASE_ANON_KEY && bearerToken === SUPABASE_ANON_KEY);
+    if (bearerToken && !isLegacyAnonBearer) {
+      const authClientKey = configuredPublishableKeys[0] || SUPABASE_ANON_KEY;
+      if (!authClientKey) {
+        throw new Error("Supabase public key configuration unavailable");
+      }
+      const authClient = createClient(SUPABASE_URL, authClientKey, {
         auth: { persistSession: false, autoRefreshToken: false },
       });
-      const { data: authData, error: authError } = await authClient.auth.getUser(token);
+      const { data: authData, error: authError } = await authClient.auth.getUser(bearerToken);
       if (authError || !authData.user) return json({ error: "Сессия недействительна. Войдите снова." }, 401);
       userId = authData.user.id;
     }
