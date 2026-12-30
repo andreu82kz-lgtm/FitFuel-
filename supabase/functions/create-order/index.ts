@@ -32,10 +32,10 @@ Deno.serve(async (req: Request) => {
     const token = authorization.slice("Bearer ".length).trim();
     let userId: string | null = null;
 
-    // Guest requests use the project's public API key. FitFuel's frontend uses
-    // the modern sb_publishable_ key; older builds may still use the legacy anon JWT.
+    // Guest requests must use this project's exact configured public API key.
+    // Do not trust arbitrary tokens solely because they have an sb_publishable_ prefix.
     // Signed-in requests carry a user access token and must be verified with Auth.
-    const isGuestApiKey = token === SUPABASE_ANON_KEY || token.startsWith("sb_publishable_");
+    const isGuestApiKey = token === SUPABASE_ANON_KEY;
     if (!isGuestApiKey) {
       const authClient = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
         auth: { persistSession: false, autoRefreshToken: false },
