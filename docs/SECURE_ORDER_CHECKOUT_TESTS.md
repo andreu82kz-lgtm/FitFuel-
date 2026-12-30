@@ -33,6 +33,9 @@ The current storefront uses `supabaseClient.functions.invoke("create-order", ...
 - [ ] Same idempotency key used by another authenticated user is rejected.
 - [ ] Two concurrent requests with the same key create only one order and both resolve to that order.
 - [ ] Browser retry after timeout reuses the pending key; a changed checkout payload gets a new key.
+- [ ] When sessionStorage is unavailable, the in-memory retry key is reused after a failed request and cleared after a confirmed order.
+- [ ] If the server created an order but the response was lost, retry returns the same order and the local cache stores it only once.
+- [ ] A localStorage read/write failure does not turn a confirmed cloud order into a failed checkout or duplicate order.
 - [ ] Selected CDEK city and pickup-point code/UUID/name/address are persisted on the order.
 - [ ] Pickup delivery without city or pickup point is rejected; pickup fields on courier/digital delivery are rejected.
 - [ ] Changing the city clears the previous pickup point; a delayed response from an earlier city search cannot overwrite the latest search.
