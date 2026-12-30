@@ -902,15 +902,32 @@ async function callCdekApi(payload){
  if(!response.ok||data.status==="error")throw new Error(data.message||data.error||"Ошибка CDEK");
  return data;
 }
+let cdekLookupRequestId=0;
+function resetCdekSelection(){
+ cdekLookupRequestId++;
+ cdekRecipient=null;cdekSelectedPoint=null;
+ const select=document.getElementById("cdekPoint");
+ if(select){select.innerHTML='<option value="">Сначала найдите город</option>';select.disabled=true;}
+ const result=document.getElementById("cdekResult");
+ if(result)result.textContent="Введите город и найдите пункты выдачи CDEK.";
+}
+document.getElementById("cdekCity")?.addEventListener("input",resetCdekSelection);
 async function findCdekCityAndPoints(){
  const cityInput=document.getElementById("cdekCity"),result=document.getElementById("cdekResult"),button=document.getElementById("cdekFindCity");
- const cityName=cityInput.value.trim();if(cityName.length<2){alert("Введите название города.");return;}
+ const select=document.getElementById("cdekPoint");
+ const cityName=cityInput.value.trim();
+ resetCdekSelection();
+ if(cityName.length<2){alert("Введите название города.");return;}
+ const requestId=++cdekLookupRequestId;
  button.disabled=true;button.textContent="Загружаем…";result.textContent="Проверяем запрос и ищем город в справочнике CDEK…";
  try{
   const found=await callCdekApi({action:"recipient_city",to_city:cityName});
-  cdekRecipient=found.recipient;
-  const points=await callCdekApi({action:"delivery_points",city_code:Number(cdekRecipient.code),type:"PVZ"});
-  const select=document.getElementById("cdekPoint");
+  if(requestId!==cdekLookupRequestId||cityInput.value.trim()!==cityName)return;
+  const recipient=found.recipient;
+  if(!recipient||!Number.isSafeInteger(Number(recipient.code))||Number(recipient.code)<=0||!recipient.city)throw new Error("CDEK не вернул корректный выбранный город.");
+  const points=await callCdekApi({action:"delivery_points",city_code:Number(recipient.code),type:"PVZ"});
+  if(requestId!==cdekLookupRequestId||cityInput.value.trim()!==cityName)return;
+  cdekRecipient=recipient;
   select.innerHTML='<option value="">Выберите пункт выдачи</option>';
   (points.points||[]).forEach(p=>{
    const option=document.createElement("option");option.value=String(p.code||p.uuid||"");
@@ -920,9 +937,11 @@ async function findCdekCityAndPoints(){
   });
   select.disabled=!(points.points||[]).length;
   if(!points.points?.length)result.textContent="Город найден, но список ПВЗ пуст. Попробуйте доставку курьером или другой город.";
-  else result.textContent="Город найден: "+cdekRecipient.city+". Загружено пунктов выдачи: "+points.points.length+". Выберите удобный пункт.";
- }catch(e){cdekRecipient=null;result.textContent=e.message;console.error(e);}
- finally{button.disabled=false;button.textContent="Найти город и пункты CDEK";}
+  else result.textContent="Город найден: "+cdekRecipient.city+". Загружено пунктов выдачи: "+points.points.length+". Выберите пункт.";
+ }catch(e){
+  if(requestId===cdekLookupRequestId){cdekRecipient=null;cdekSelectedPoint=null;select.innerHTML='<option value="">Сначала найдите город</option>';select.disabled=true;result.textContent=e.message;console.error(e);}
+ }
+ finally{if(requestId===cdekLookupRequestId){button.disabled=false;button.textContent="Найти город и пункты CDEK";}}
 }
 document.getElementById("cdekFindCity")?.addEventListener("click",findCdekCityAndPoints);
 document.getElementById("cdekPoint")?.addEventListener("change",async e=>{
