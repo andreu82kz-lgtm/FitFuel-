@@ -28,10 +28,26 @@ Deno.serve(async (req: Request) => {
       SUPABASE_URL,
       SUPABASE_ANON_KEY,
       SUPABASE_PUBLISHABLE_KEYS,
+      SUPABASE_SECRET_KEYS,
       SUPABASE_SERVICE_ROLE_KEY,
     } = Deno.env.toObject();
 
-    if (!SUPABASE_URL || !SUPABASE_SERVICE_ROLE_KEY) {
+    let configuredSecretKeys: string[] = [];
+    if (SUPABASE_SECRET_KEYS) {
+      try {
+        const parsed = JSON.parse(SUPABASE_SECRET_KEYS);
+        if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
+          configuredSecretKeys = Object.values(parsed).filter(
+            (value): value is string => typeof value === "string" && value.length > 0,
+          );
+        }
+      } catch {
+        throw new Error("Invalid Supabase secret-key configuration");
+      }
+    }
+
+    const serviceKey = configuredSecretKeys[0] || SUPABASE_SERVICE_ROLE_KEY || "";
+    if (!SUPABASE_URL || !serviceKey) {
       throw new Error("Server configuration unavailable");
     }
 
@@ -75,11 +91,7 @@ Deno.serve(async (req: Request) => {
       )
     );
     if (bearerToken && !isGuestBearer) {
-      const authClientKey = configuredPublishableKeys[0] || SUPABASE_ANON_KEY;
-      if (!authClientKey) {
-        throw new Error("Supabase public key configuration unavailable");
-      }
-      const authClient = createClient(SUPABASE_URL, authClientKey, {
+      const authClient = createClient(SUPABASE_URL, apiKey, {
         auth: { persistSession: false, autoRefreshToken: false },
       });
       const { data: authData, error: authError } = await authClient.auth.getUser(bearerToken);
@@ -92,7 +104,7 @@ Deno.serve(async (req: Request) => {
       return json({ error: "Некорректные данные заказа." }, 400);
     }
 
-    const serviceClient = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, {
+    const serviceClient = createClient(SUPABASE_URL, serviceKey, {
       auth: { persistSession: false, autoRefreshToken: false },
     });
     const requestedItems = Array.isArray(body.items) ? body.items : [];
