@@ -28,7 +28,16 @@ The current storefront uses `supabaseClient.functions.invoke("create-order", ...
 - [ ] Guest order containing digital goods is rejected.
 - [ ] Inactive or deleted product, duplicate product ID, invalid quantity, or forged browser price is rejected/ignored according to server validation; total and price always come from current database records.
 - [ ] Server error leaves the customer's cart intact; successful order returns canonical server-generated number, item names, prices, and total.
-- [ ] Duplicate submit protection and retry behavior are checked; do not assume browser-only locking provides server-side idempotency.
+- [ ] Same idempotency key + identical canonical payload returns the original order; exactly one order row exists.
+- [ ] Same idempotency key + changed payload is rejected; no second order is created.
+- [ ] Same idempotency key used by another authenticated user is rejected.
+- [ ] Two concurrent requests with the same key create only one order and both resolve to that order.
+- [ ] Browser retry after timeout reuses the pending key; a changed checkout payload gets a new key.
+- [ ] Selected CDEK city and pickup-point code/UUID/name/address are persisted on the order.
+- [ ] Pickup delivery without city or pickup point is rejected; pickup fields on courier/digital delivery are rejected.
+- [ ] Changing the city clears the previous pickup point; a delayed response from an earlier city search cannot overwrite the latest search.
+- [ ] Partial/ambiguous city name never silently selects the first suggestion; the buyer must enter an exact city name.
+- [ ] Missing, non-integer, zero, or negative CDEK city_code is rejected; no fallback city is substituted.
 
 ## Configuration prerequisites
 
