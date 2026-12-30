@@ -276,29 +276,64 @@ async function saveOrderAndNotify(sendWhatsApp){
  }
  const physicalItems=cartProducts.filter(x=>x.product.productType!=="digital");
  const hasPhysical=physicalItems.length>0;
- if(hasPhysical&&(data.delivery_method||"").includes("пункта выдачи")&&(!cdekRecipient||!cdekSelectedPoint)){alert("Для физических товаров выберите пункт CDEK.");return;}
+ const deliveryMethod=hasPhysical?(data.delivery_method||"CDEK — до пункта выдачи"):"Цифровая доставка";
+ const isPickup=hasPhysical&&deliveryMethod.toLocaleLowerCase("ru").includes("пункта выдачи");
+ if(isPickup&&(!cdekRecipient||!cdekSelectedPoint)){alert("Для физических товаров выберите пункт CDEK.");return;}
  if(window.fitfuelOrderSubmitting){alert("Заказ уже отправляется. Подождите.");return;}
  window.fitfuelOrderSubmitting=true;
  const waWindow=sendWhatsApp?window.open("about:blank","_blank"):null;
- const deliveryMethod=hasPhysical?(data.delivery_method||"CDEK — до пункта выдачи"):"Цифровая доставка";
- let serverOrder;
+ const orderItems=ids.map(id=>({product_id:Number(id),quantity:Number(cart[id])}));
+ const pickupData=isPickup?{
+  cdek_city_code:Number(cdekRecipient.code),
+  cdek_city_name:String(cdekRecipient.city||"").trim(),
+  cdek_point_code:cdekSelectedPoint.code?String(cdekSelectedPoint.code):null,
+  cdek_point_uuid:cdekSelectedPoint.uuid?String(cdekSelectedPoint.uuid):null,
+  cdek_point_name:String(cdekSelectedPoint.name||"").trim(),
+  cdek_point_address:String(cdekSelectedPoint.address||"").trim()
+ }:{};
+ const checkoutPayload={
+  customer_name:String(data.name||"").trim(),
+  customer_phone:String(data.phone||"").trim(),
+  address:hasPhysical?(data.address||""):"",
+  payment:String(data.payment||"").trim(),
+  delivery_method:deliveryMethod,
+  comment:String(data.comment||"").trim(),
+  items:orderItems,
+  user_id:sessionData.session?.user?.id||null,
+  ...pickupData
+ };
+ let idempotencyKey="";
  try{
+  const signature=JSON.stringify(checkoutPayload);
+  const storageKey="fitfuel_pending_order_v1";
+  let pending=null;
+  try{pending=JSON.parse(sessionStorage.getItem(storageKey)||"null");}catch(_){}
+  if(!pending||pending.signature!==signature||!pending.key){
+   idempotencyKey=crypto.randomUUID();
+   sessionStorage.setItem(storageKey,JSON.stringify({signature,key:idempotencyKey}));
+  }else idempotencyKey=pending.key;
   const turnstileToken=hasPhysical?await freshTurnstileToken():"";
   const {data:createdOrder,error:createError}=await supabaseClient.functions.invoke("create-order",{
    body:{
     turnstile_token:turnstileToken,
-    customer_name:data.name,
-    customer_phone:data.phone,
-    address:hasPhysical?(data.address||""):"",
-    payment:data.payment,
-    delivery_method:deliveryMethod,
-    comment:data.comment||"",
-    items:ids.map(id=>({product_id:Number(id),quantity:Number(cart[id])}))
+    idempotency_key:idempotencyKey,
+    customer_name:checkoutPayload.customer_name,
+    customer_phone:checkoutPayload.customer_phone,
+    address:checkoutPayload.address,
+    payment:checkoutPayload.payment,
+    delivery_method:checkoutPayload.delivery_method,
+    comment:checkoutPayload.comment,
+    items:orderItems,
+    ...pickupData
    }
   });
   if(createError)throw createError;
   serverOrder=createdOrder?.order;
   if(!serverOrder||!serverOrder.order_number||!Array.isArray(serverOrder.items))throw new Error("Сервер вернул неполные данные заказа.");
+  try{
+   const pending=JSON.parse(sessionStorage.getItem(storageKey)||"null");
+   if(pending?.key===idempotencyKey)sessionStorage.removeItem(storageKey);
+  }catch(_){}
  }catch(err){
   console.error("Заказ не сохранён в защищённой базе:",err);
   window.fitfuelOrderSubmitting=false;
