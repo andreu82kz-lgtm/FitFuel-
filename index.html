@@ -338,8 +338,9 @@ async function saveOrderAndNotify(sendWhatsApp){
   try{
    const pending=JSON.parse(sessionStorage.getItem(storageKey)||"null");
    if(pending?.key===idempotencyKey)sessionStorage.removeItem(storageKey);
-   if(fitfuelPendingOrderFallback?.key===idempotencyKey)fitfuelPendingOrderFallback=null;
   }catch(_){}
+  // Clear the in-memory retry key even when sessionStorage is unavailable.
+  if(fitfuelPendingOrderFallback?.key===idempotencyKey)fitfuelPendingOrderFallback=null;
  }catch(err){
   console.error("Заказ не сохранён в защищённой базе:",err);
   window.fitfuelOrderSubmitting=false;
@@ -351,9 +352,12 @@ async function saveOrderAndNotify(sendWhatsApp){
  const total=Number(serverOrder.total_kzt??serverOrder.total);
  const orderNumber=serverOrder.order_number;
  const order={id:serverOrder.id,order_number:orderNumber,created_at:serverOrder.created_at||new Date().toISOString(),customer_name:data.name,customer_phone:data.phone,address:hasPhysical?(data.address||""):"",payment:data.payment,delivery_method:deliveryMethod,comment:data.comment||"",items:serverOrder.items,total_kzt:total,total,status:serverOrder.status||"Новый",payment_status:serverOrder.payment_status||"pending",user_id:sessionData.session?.user?.id||null};
- const localOrders=JSON.parse(localStorage.getItem("fitfuel_orders")||"[]");
- localOrders.push({...order,number:orderNumber,date:new Date().toLocaleString("ru-KZ"),customer:data,items:lines,total,status:order.status});
- localStorage.setItem("fitfuel_orders",JSON.stringify(localOrders));
+ let localOrders=[];
+ try{const storedOrders=JSON.parse(localStorage.getItem("fitfuel_orders")||"[]");if(Array.isArray(storedOrders))localOrders=storedOrders;}catch(_){}
+ if(!localOrders.some(existing=>existing?.id===order.id||existing?.order_number===orderNumber)){
+  localOrders.push({...order,number:orderNumber,date:new Date().toLocaleString("ru-KZ"),customer:data,items:lines,total,status:order.status});
+  try{localStorage.setItem("fitfuel_orders",JSON.stringify(localOrders));}catch(_){console.warn("Не удалось обновить локальный список заказов; заказ сохранён в облаке.");}
+ }
  const message=["Здравствуйте! Хочу оформить заказ в FitFuel.",`Заказ: ${order.order_number}`,"",`Имя: ${data.name}`,`Телефон: ${data.phone}`,`Адрес: ${data.address||"не указан"}`,`Оплата: ${data.payment}`,`Доставка: ${deliveryMethod}`,`Комментарий: ${data.comment||"нет"}`,"","Товары:",...lines,"",`Итого: ${money(total)}`].join("\n");
  if(sendWhatsApp){const waUrl="https://wa.me/77082736035?text="+encodeURIComponent(message);if(waWindow)waWindow.location.href=waUrl;else alert("Разрешите всплывающие окна, чтобы открыть WhatsApp.");}
  window.fitfuelOrderSubmitting=false;
