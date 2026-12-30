@@ -44,8 +44,10 @@ BEGIN
      OR pg_catalog.length(coalesce(p_comment, '')) > 1500 THEN
     RAISE EXCEPTION 'Некорректные данные оформления заказа' USING ERRCODE = '22023';
   END IF;
-  IF pg_catalog.jsonb_typeof(p_items) IS DISTINCT FROM 'array'
-     OR pg_catalog.jsonb_array_length(p_items) < 1
+  IF pg_catalog.jsonb_typeof(p_items) IS DISTINCT FROM 'array' THEN
+    RAISE EXCEPTION 'Корзина должна быть списком товаров' USING ERRCODE = '22023';
+  END IF;
+  IF pg_catalog.jsonb_array_length(p_items) < 1
      OR pg_catalog.jsonb_array_length(p_items) > 50 THEN
     RAISE EXCEPTION 'Корзина пуста или содержит слишком много позиций' USING ERRCODE = '22023';
   END IF;
