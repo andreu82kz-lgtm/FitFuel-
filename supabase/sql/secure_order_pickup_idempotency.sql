@@ -81,7 +81,7 @@ BEGIN
        OR nullif(pg_catalog.btrim(p_cdek_point_address), '') IS NULL THEN
       RAISE EXCEPTION 'Не выбран корректный пункт выдачи CDEK' USING ERRCODE = '22023';
     END IF;
-  ELSIF p_cdek_city_code IS NOT NULL OR p_cdek_point_code IS NOT NULL
+  ELSIF p_cdek_city_code IS NOT NULL OR p_cdek_city_name IS NOT NULL OR p_cdek_point_code IS NOT NULL
         OR p_cdek_point_uuid IS NOT NULL OR p_cdek_point_name IS NOT NULL
         OR p_cdek_point_address IS NOT NULL THEN
     RAISE EXCEPTION 'Данные ПВЗ переданы для неподходящего способа доставки' USING ERRCODE = '22023';
