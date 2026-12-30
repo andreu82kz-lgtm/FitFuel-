@@ -908,6 +908,8 @@ function resetCdekSelection(){
  cdekRecipient=null;cdekSelectedPoint=null;
  const select=document.getElementById("cdekPoint");
  if(select){select.innerHTML='<option value="">Сначала найдите город</option>';select.disabled=true;}
+ const button=document.getElementById("cdekFindCity");
+ if(button){button.disabled=false;button.textContent="Найти город и пункты CDEK";}
  const result=document.getElementById("cdekResult");
  if(result)result.textContent="Введите город и найдите пункты выдачи CDEK.";
 }
