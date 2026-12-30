@@ -64,11 +64,17 @@ Deno.serve(async (req: Request) => {
       ? authorization.slice("Bearer ".length).trim()
       : "";
 
-    // Unauthenticated calls from the current supabase-js client send only apikey.
-    // Signed-in calls send their user's JWT in Authorization and the public key in apikey.
-    // A legacy anon JWT may still appear in Authorization on older clients.
-    const isLegacyAnonBearer = Boolean(bearerToken && SUPABASE_ANON_KEY && bearerToken === SUPABASE_ANON_KEY);
-    if (bearerToken && !isLegacyAnonBearer) {
+    // supabase-js may also mirror the configured public key into Authorization.
+    // Treat it as a guest credential only when it exactly matches the validated apikey.
+    // A legacy anon JWT may likewise appear in Authorization on older clients.
+    // Any different Bearer token must be verified as a real user session.
+    const isGuestBearer = Boolean(
+      bearerToken && (
+        bearerToken === apiKey ||
+        (SUPABASE_ANON_KEY && bearerToken === SUPABASE_ANON_KEY)
+      )
+    );
+    if (bearerToken && !isGuestBearer) {
       const authClientKey = configuredPublishableKeys[0] || SUPABASE_ANON_KEY;
       if (!authClientKey) {
         throw new Error("Supabase public key configuration unavailable");
