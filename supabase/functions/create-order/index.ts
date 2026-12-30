@@ -32,21 +32,26 @@ Deno.serve(async (req: Request) => {
       SUPABASE_SERVICE_ROLE_KEY,
     } = Deno.env.toObject();
 
-    let configuredSecretKeys: string[] = [];
+    let configuredSecretKey = "";
     if (SUPABASE_SECRET_KEYS) {
       try {
         const parsed = JSON.parse(SUPABASE_SECRET_KEYS);
-        if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
-          configuredSecretKeys = Object.values(parsed).filter(
-            (value): value is string => typeof value === "string" && value.length > 0,
-          );
+        if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+          throw new Error("Invalid Supabase secret-key map");
         }
+        // Supabase documents the default secret as the "default" entry.
+        // Never select Object.values()[0]: key order is not a stable contract.
+        const defaultKey = (parsed as Record<string, unknown>).default;
+        if (typeof defaultKey !== "string" || !defaultKey.startsWith("sb_secret_")) {
+          throw new Error("Default Supabase secret key is not configured");
+        }
+        configuredSecretKey = defaultKey;
       } catch {
         throw new Error("Invalid Supabase secret-key configuration");
       }
     }
 
-    const serviceKey = configuredSecretKeys[0] || SUPABASE_SERVICE_ROLE_KEY || "";
+    const serviceKey = configuredSecretKey || SUPABASE_SERVICE_ROLE_KEY || "";
     if (!SUPABASE_URL || !serviceKey) {
       throw new Error("Server configuration unavailable");
     }
