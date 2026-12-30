@@ -448,7 +448,14 @@ window.setCloudOrderStatus = async function(id,status,button){
   if(!sessionData?.session) throw new Error("Сессия администратора не найдена. Войдите в админку заново.");
   // Supabase RLS is the source of truth for admin permissions. Attempt the update
   // directly so the UI receives the exact database/RLS error instead of a stale pre-check.
-  const {data,error}=await supabaseClient.from("orders").update({status:status}).eq("id",id).select("id,status").maybeSingle();
+  const updateFields = {status:status};
+  if(status==="Оплачен"){
+   updateFields.payment_status="paid";
+   updateFields.payment_confirmed_at=new Date().toISOString();
+   updateFields.payment_confirmed_by=sessionData.session.user.id;
+   updateFields.payment_confirmation_source="manual_admin";
+  }
+  const {data,error}=await supabaseClient.from("orders").update(updateFields).eq("id",id).select("id,status").maybeSingle();
   if(error) throw error;
   if(!data) throw new Error("Supabase не вернул обновлённый заказ. Проверьте RLS-политику UPDATE и права SELECT для администратора.");
   alert("Статус заказа сохранён: "+data.status);
