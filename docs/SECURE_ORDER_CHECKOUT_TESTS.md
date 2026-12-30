@@ -7,7 +7,7 @@ Preparation checklist for the isolated branch. This document does not authorize 
 The current storefront uses `supabaseClient.functions.invoke("create-order", ...)`.
 
 - Every request must carry the project's configured public key in `apikey`.
-- A guest request may have no `Authorization` header. The server validates `apikey` against the configured `SUPABASE_PUBLISHABLE_KEYS` map and, for legacy clients, `SUPABASE_ANON_KEY`.
+- A guest request may have no `Authorization` header, or the client may mirror the exact same publishable key into `Authorization: Bearer`. The server validates `apikey` against the configured `SUPABASE_PUBLISHABLE_KEYS` map and, for legacy clients, `SUPABASE_ANON_KEY`.
 - A signed-in request carries the user's Supabase Auth access token in `Authorization: Bearer <user JWT>` and the public API key in `apikey`.
 - The server must verify the user token with Supabase Auth and derive `user_id` from the verified user. Never accept `user_id` from the browser.
 - Never accept a key solely because it starts with `sb_publishable_`; compare it with the exact configured project key.
@@ -16,7 +16,9 @@ The current storefront uses `supabaseClient.functions.invoke("create-order", ...
 ## Sandbox test matrix
 
 - [ ] Guest, current publishable key in `apikey`, no Authorization header: accepted as guest.
+- [ ] Guest, exact same configured publishable key in both `apikey` and `Authorization: Bearer`: accepted as guest (client key mirror).
 - [ ] Guest, legacy anon key in `apikey`: accepted only if that exact legacy key is configured.
+- [ ] Guest, legacy anon key in both `apikey` and `Authorization: Bearer`: accepted only if that exact legacy key is configured.
 - [ ] Wrong project publishable key: rejected with 401.
 - [ ] Random string with `sb_publishable_` prefix: rejected with 401.
 - [ ] Signed-in buyer, correct `apikey` and valid user JWT: accepted; stored `user_id` equals the Auth-verified user.
