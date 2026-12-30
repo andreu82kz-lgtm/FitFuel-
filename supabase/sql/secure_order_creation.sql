@@ -44,7 +44,7 @@ BEGIN
      OR pg_catalog.length(coalesce(p_comment, '')) > 1500 THEN
     RAISE EXCEPTION 'Некорректные данные оформления заказа' USING ERRCODE = '22023';
   END IF;
-  IF pg_catalog.jsonb_typeof(p_items) <> 'array'
+  IF pg_catalog.jsonb_typeof(p_items) IS DISTINCT FROM 'array'
      OR pg_catalog.jsonb_array_length(p_items) < 1
      OR pg_catalog.jsonb_array_length(p_items) > 50 THEN
     RAISE EXCEPTION 'Корзина пуста или содержит слишком много позиций' USING ERRCODE = '22023';
@@ -137,3 +137,5 @@ GRANT EXECUTE ON FUNCTION public.fitfuel_create_order_secure(text, text, text, t
 -- Block direct browser INSERTs. The Edge Function calls the restricted function above.
 DROP POLICY IF EXISTS "Customers can create own orders" ON public.orders;
 DROP POLICY IF EXISTS "Guests can create orders" ON public.orders;
+REVOKE INSERT ON TABLE public.orders FROM anon;
+REVOKE INSERT ON TABLE public.orders FROM authenticated;
