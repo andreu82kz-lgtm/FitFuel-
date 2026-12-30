@@ -153,15 +153,78 @@ Deno.serve(async (req: Request) => {
       }
     }
 
+    const customerName = typeof body.customer_name === "string" ? body.customer_name.trim() : "";
+    const customerPhone = typeof body.customer_phone === "string" ? body.customer_phone.trim() : "";
+    const address = typeof body.address === "string" ? body.address.trim() : "";
+    const payment = typeof body.payment === "string" ? body.payment.trim() : "";
+    const deliveryMethod = typeof body.delivery_method === "string" ? body.delivery_method.trim() : "";
+    const comment = typeof body.comment === "string" ? body.comment.trim() : "";
+    const idempotencyKey = typeof body.idempotency_key === "string" ? body.idempotency_key.trim() : "";
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(idempotencyKey)) {
+      return json({ error: "Не удалось подготовить безопасный повтор заказа. Обновите страницу и повторите попытку." }, 400);
+    }
+
+    const isPickup = deliveryMethod.toLocaleLowerCase("ru").includes("пункта выдачи");
+    const cityCode = isPickup ? Number(body.cdek_city_code) : null;
+    const cityName = isPickup && typeof body.cdek_city_name === "string" ? body.cdek_city_name.trim() : null;
+    const pointCode = isPickup && typeof body.cdek_point_code === "string" ? body.cdek_point_code.trim() : null;
+    const pointUuid = isPickup && typeof body.cdek_point_uuid === "string" ? body.cdek_point_uuid.trim() : null;
+    const pointName = isPickup && typeof body.cdek_point_name === "string" ? body.cdek_point_name.trim() : null;
+    const pointAddress = isPickup && typeof body.cdek_point_address === "string" ? body.cdek_point_address.trim() : null;
+    if (isPickup && (!Number.isSafeInteger(cityCode) || cityCode <= 0 || !cityName ||
+        (!pointCode && !pointUuid) || !pointName || !pointAddress)) {
+      return json({ error: "Не удалось проверить выбранный пункт выдачи CDEK. Выберите город и ПВЗ заново." }, 400);
+    }
+    if (!isPickup && ["cdek_city_code","cdek_city_name","cdek_point_code","cdek_point_uuid","cdek_point_name","cdek_point_address"]
+      .some((key) => body[key] !== undefined && body[key] !== null && body[key] !== "")) {
+      return json({ error: "Данные ПВЗ переданы для другого способа доставки." }, 400);
+    }
+
+    const canonicalItems = requestedItems.map((item: any) => ({
+      product_id: Number(item.product_id),
+      quantity: Number(item.quantity),
+    })).sort((a: any, b: any) => a.product_id - b.product_id);
+    const canonicalRequest = {
+      customer_name: customerName,
+      customer_phone: customerPhone,
+      address,
+      payment,
+      delivery_method: deliveryMethod,
+      comment,
+      items: canonicalItems,
+      user_id: userId,
+      cdek_city_code: cityCode,
+      cdek_city_name: cityName,
+      cdek_point_code: pointCode,
+      cdek_point_uuid: pointUuid,
+      cdek_point_name: pointName,
+      cdek_point_address: pointAddress,
+    };
+    const hashBytes = await crypto.subtle.digest(
+      "SHA-256",
+      new TextEncoder().encode(JSON.stringify(canonicalRequest)),
+    );
+    const requestHash = Array.from(new Uint8Array(hashBytes))
+      .map((byte) => byte.toString(16).padStart(2, "0"))
+      .join("");
+
     const { data, error } = await serviceClient.rpc("fitfuel_create_order_secure", {
-      p_customer_name: typeof body.customer_name === "string" ? body.customer_name : "",
-      p_customer_phone: typeof body.customer_phone === "string" ? body.customer_phone : "",
-      p_address: typeof body.address === "string" ? body.address : "",
-      p_payment: typeof body.payment === "string" ? body.payment : "",
-      p_delivery_method: typeof body.delivery_method === "string" ? body.delivery_method : "",
-      p_comment: typeof body.comment === "string" ? body.comment : "",
+      p_customer_name: customerName,
+      p_customer_phone: customerPhone,
+      p_address: address,
+      p_payment: payment,
+      p_delivery_method: deliveryMethod,
+      p_comment: comment,
       p_items: requestedItems,
       p_user_id: userId,
+      p_cdek_city_code: cityCode,
+      p_cdek_city_name: cityName,
+      p_cdek_point_code: pointCode,
+      p_cdek_point_uuid: pointUuid,
+      p_cdek_point_name: pointName,
+      p_cdek_point_address: pointAddress,
+      p_idempotency_key: idempotencyKey,
+      p_request_hash: requestHash,
     });
 
     if (error) {
