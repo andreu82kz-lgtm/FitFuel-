@@ -424,7 +424,7 @@ Deno.serve(async (req: Request) => {
 
     // Список ПВЗ
     if (action === "delivery_points") {
-      const cityCode = Number(body.city_code || 4961);
+      const cityCode = Number(body.city_code);
       const type = String(body.type || "PVZ").toUpperCase();
 
       if (!Number.isInteger(cityCode) || cityCode <= 0) {
