@@ -55,6 +55,11 @@ async function cdekRequest(
   }
 
   if (!response.ok) {
+    // Не записываем тело ответа: в нём могут быть персональные данные.
+    console.warn("[FitFuel CDEK] upstream_http_error", {
+      path: new URL(url).pathname,
+      status: response.status,
+    });
     throw new Error(
       `CDEK HTTP ${response.status}: ${errorMessage(data)}`,
     );
@@ -294,6 +299,15 @@ async function verifyTurnstile(token: string) {
   if (result.success !== true ||
       result.hostname !== "effervescent-melba-ff1a95.netlify.app" ||
       result.action !== "fitfuel_cdek") {
+    // Логируем только диагностические поля Cloudflare, никогда не сам токен.
+    console.warn("[FitFuel CDEK] turnstile_rejected", {
+      success: result.success === true,
+      hostnameMatched: result.hostname === "effervescent-melba-ff1a95.netlify.app",
+      actionMatched: result.action === "fitfuel_cdek",
+      errorCodes: Array.isArray(result["error-codes"])
+        ? result["error-codes"].slice(0, 10)
+        : [],
+    });
     throw new TurnstileError("Проверка Turnstile не пройдена. Повторите попытку");
   }
   const issued = Date.parse(result.challenge_ts || "");
@@ -320,15 +334,19 @@ Deno.serve(async (req: Request) => {
   const origin = req.headers.get("origin");
 
   if (origin && origin !== ALLOWED_ORIGIN) {
+    console.warn("[FitFuel CDEK] origin_rejected", {
+      originHost: (() => { try { return new URL(origin).host; } catch { return "invalid"; } })(),
+    });
     return jsonResponse(
       { error: "Origin не разрешён" },
       403,
     );
   }
 
+  let action = "unknown";
   try {
     const body = await req.json();
-    const action = body.action || "auth";
+    action = String(body.action || "auth");
     await verifyTurnstile(String(body.turnstile_token || ""));
 
     // Проверка авторизации
@@ -458,6 +476,12 @@ Deno.serve(async (req: Request) => {
     }, 400);
 
   } catch (error) {
+    console.warn("[FitFuel CDEK] request_failed", {
+      action,
+      category: error instanceof TurnstileError ? "turnstile" : "request_or_upstream",
+      status: error instanceof TurnstileError ? 403 : 500,
+      // Сообщение ошибки намеренно не логируется: оно может содержать данные запроса.
+    });
     return jsonResponse({
       service: "FitFuel CDEK connector",
       mode: "sandbox",
