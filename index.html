@@ -252,6 +252,7 @@ document.getElementById("newProductType")?.addEventListener("change",syncDigital
 function openCheckout(){closeCart();const user=currentCustomerSession?.user;if(user){const f=document.getElementById("orderForm");if(!f.elements.name.value)f.elements.name.value=user.user_metadata?.full_name||"";if(!f.elements.phone.value)f.elements.phone.value=user.user_metadata?.phone||"";if(!f.elements.address.value)f.elements.address.value=user.user_metadata?.default_address||"";}syncCheckoutDeliveryMode();document.getElementById("checkoutModal").classList.add("show");if(cartHasPhysicalItems())requestAnimationFrame(()=>requestAnimationFrame(()=>{if(typeof initFitfuelTurnstile==="function")initFitfuelTurnstile()}))}
 function closeCheckout(){document.getElementById("checkoutModal").classList.remove("show")}
 function sendOrderToWhatsApp(){saveOrderAndNotify(true);}
+let fitfuelPendingOrderFallback=null;
 async function saveOrderAndNotify(sendWhatsApp){
  const form=document.getElementById("orderForm"); if(!form.reportValidity())return;
  const data=Object.fromEntries(new FormData(form)), ids=Object.keys(cart);
@@ -306,12 +307,16 @@ async function saveOrderAndNotify(sendWhatsApp){
  try{
   const signature=JSON.stringify(checkoutPayload);
   const storageKey="fitfuel_pending_order_v1";
-  let pending=null;
-  try{pending=JSON.parse(sessionStorage.getItem(storageKey)||"null");}catch(_){}
+  let pending=fitfuelPendingOrderFallback;
+  try{const stored=JSON.parse(sessionStorage.getItem(storageKey)||"null");if(stored)pending=stored;}catch(_){}
   if(!pending||pending.signature!==signature||!pending.key){
    idempotencyKey=crypto.randomUUID();
-   sessionStorage.setItem(storageKey,JSON.stringify({signature,key:idempotencyKey}));
-  }else idempotencyKey=pending.key;
+   fitfuelPendingOrderFallback={signature,key:idempotencyKey};
+   try{sessionStorage.setItem(storageKey,JSON.stringify(fitfuelPendingOrderFallback));}catch(_){}
+  }else{
+   idempotencyKey=pending.key;
+   fitfuelPendingOrderFallback=pending;
+  }
   const turnstileToken=hasPhysical?await freshTurnstileToken():"";
   const {data:createdOrder,error:createError}=await supabaseClient.functions.invoke("create-order",{
    body:{
@@ -333,6 +338,7 @@ async function saveOrderAndNotify(sendWhatsApp){
   try{
    const pending=JSON.parse(sessionStorage.getItem(storageKey)||"null");
    if(pending?.key===idempotencyKey)sessionStorage.removeItem(storageKey);
+   if(fitfuelPendingOrderFallback?.key===idempotencyKey)fitfuelPendingOrderFallback=null;
   }catch(_){}
  }catch(err){
   console.error("Заказ не сохранён в защищённой базе:",err);
