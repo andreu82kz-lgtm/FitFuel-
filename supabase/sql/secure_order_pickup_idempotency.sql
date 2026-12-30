@@ -22,6 +22,10 @@ ALTER TABLE public.fitfuel_order_requests ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON TABLE public.fitfuel_order_requests FROM PUBLIC, anon, authenticated;
 GRANT SELECT, INSERT, UPDATE ON TABLE public.fitfuel_order_requests TO service_role;
 
+-- Remove the legacy 8-argument overload. Leaving it callable would bypass
+-- the idempotency and pickup-point requirements of the new RPC.
+DROP FUNCTION IF EXISTS public.fitfuel_create_order_secure(text,text,text,text,text,text,jsonb,uuid);
+
 CREATE OR REPLACE FUNCTION public.fitfuel_create_order_secure(
   p_customer_name text,
   p_customer_phone text,
