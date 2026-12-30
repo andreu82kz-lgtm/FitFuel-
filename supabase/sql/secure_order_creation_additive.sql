@@ -80,6 +80,7 @@ BEGIN
       RAISE EXCEPTION 'Один из товаров больше недоступен. Обновите корзину.' USING ERRCODE = '22023';
     END IF;
     IF v_product.price IS NULL OR v_product.price < 0
+       OR v_product.product_type IS NULL
        OR v_product.product_type NOT IN ('physical', 'digital') THEN
       RAISE EXCEPTION 'У товара некорректные настройки цены или типа' USING ERRCODE = '22023';
     END IF;
