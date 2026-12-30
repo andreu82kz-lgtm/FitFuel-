@@ -20,7 +20,7 @@ CREATE TABLE IF NOT EXISTS public.fitfuel_order_requests (
 
 ALTER TABLE public.fitfuel_order_requests ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON TABLE public.fitfuel_order_requests FROM PUBLIC, anon, authenticated;
-GRANT SELECT, INSERT ON TABLE public.fitfuel_order_requests TO service_role;
+GRANT SELECT, INSERT, UPDATE ON TABLE public.fitfuel_order_requests TO service_role;
 
 CREATE OR REPLACE FUNCTION public.fitfuel_create_order_secure(
   p_customer_name text,
