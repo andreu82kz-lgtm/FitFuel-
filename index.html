@@ -905,6 +905,7 @@ async function callCdekApi(payload){
 let cdekLookupRequestId=0;
 function resetCdekSelection(){
  cdekLookupRequestId++;
+ cdekPointCalculationRequestId++;
  cdekRecipient=null;cdekSelectedPoint=null;
  const select=document.getElementById("cdekPoint");
  if(select){select.innerHTML='<option value="">Сначала найдите город</option>';select.disabled=true;}
@@ -946,18 +947,32 @@ async function findCdekCityAndPoints(){
  finally{if(requestId===cdekLookupRequestId){button.disabled=false;button.textContent="Найти город и пункты CDEK";}}
 }
 document.getElementById("cdekFindCity")?.addEventListener("click",findCdekCityAndPoints);
+let cdekPointCalculationRequestId=0;
 document.getElementById("cdekPoint")?.addEventListener("change",async e=>{
+ const requestId=++cdekPointCalculationRequestId;
  const opt=e.target.selectedOptions[0];cdekSelectedPoint=null;
  if(!opt?.value||!cdekRecipient)return;
  try{
-  cdekSelectedPoint=JSON.parse(opt.dataset.point||"{}");
+  const point=JSON.parse(opt.dataset.point||"{}");
+  if((!point.code&&!point.uuid)||!String(point.name||"").trim()||!String(point.address||"").trim()){
+   throw new Error("У выбранного пункта CDEK отсутствуют обязательные данные. Выберите другой пункт.");
+  }
+  const recipient={code:Number(cdekRecipient.code),city:String(cdekRecipient.city||"")};
+  if(!Number.isSafeInteger(recipient.code)||recipient.code<=0)throw new Error("Не найден корректный код города CDEK.");
+  cdekSelectedPoint=point;
   const result=document.getElementById("cdekResult");result.textContent="Рассчитываем ориентировочную стоимость доставки…";
-  const calc=await callCdekApi({action:"calculate",to_city_code:Number(cdekRecipient.code)});
+  const calc=await callCdekApi({action:"calculate",to_city_code:recipient.code});
+  if(requestId!==cdekPointCalculationRequestId||cdekSelectedPoint!==point||!cdekRecipient||Number(cdekRecipient.code)!==recipient.code)return;
   const tariffs=calc.tariffs||[];
-  const prices=tariffs.map(t=>Number(t.delivery_sum)).filter(Number.isFinite);
+  const prices=tariffs.map(t=>Number(t.delivery_sum)).filter(v=>Number.isFinite(v)&&v>=0);
   const amount=prices.length?Math.min(...prices):null;
   result.textContent=amount!==null?"Расчёт CDEK (тестовый режим): от "+amount.toLocaleString("ru-KZ")+" ₸. Итоговую стоимость подтвердит магазин.":"Пункт выбран. CDEK не вернул тариф; стоимость уточнит магазин.";
- }catch(err){document.getElementById("cdekResult").textContent="Пункт выбран, но тариф не рассчитан: "+err.message;}
+ }catch(err){
+  if(requestId===cdekPointCalculationRequestId){
+   cdekSelectedPoint=null;
+   document.getElementById("cdekResult").textContent="Пункт не подтверждён: "+err.message;
+  }
+ }
 });
 const deliverySelect=document.querySelector('#orderForm select[name="delivery_method"]');
 deliverySelect?.addEventListener("change",()=>{
