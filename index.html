@@ -277,6 +277,8 @@ async function saveOrderAndNotify(sendWhatsApp){
  const physicalItems=cartProducts.filter(x=>x.product.productType!=="digital");
  const hasPhysical=physicalItems.length>0;
  if(hasPhysical&&(data.delivery_method||"").includes("пункта выдачи")&&(!cdekRecipient||!cdekSelectedPoint)){alert("Для физических товаров выберите пункт CDEK.");return;}
+ if(window.fitfuelOrderSubmitting){alert("Заказ уже отправляется. Подождите.");return;}
+ window.fitfuelOrderSubmitting=true;
  const waWindow=sendWhatsApp?window.open("about:blank","_blank"):null;
  const deliveryMethod=hasPhysical?(data.delivery_method||"CDEK — до пункта выдачи"):"Цифровая доставка";
  let serverOrder;
@@ -297,6 +299,7 @@ async function saveOrderAndNotify(sendWhatsApp){
   if(!serverOrder||!serverOrder.order_number||!Array.isArray(serverOrder.items))throw new Error("Сервер вернул неполные данные заказа.");
  }catch(err){
   console.error("Заказ не сохранён в защищённой базе:",err);
+  window.fitfuelOrderSubmitting=false;
   if(waWindow)waWindow.close();
   alert("Не удалось безопасно сохранить заказ. Корзина не очищена. Повторите попытку позже.\n\n"+(err.message||"Ошибка сервера"));
   return;
@@ -310,6 +313,7 @@ async function saveOrderAndNotify(sendWhatsApp){
  localStorage.setItem("fitfuel_orders",JSON.stringify(localOrders));
  const message=["Здравствуйте! Хочу оформить заказ в FitFuel.",`Заказ: ${order.order_number}`,"",`Имя: ${data.name}`,`Телефон: ${data.phone}`,`Адрес: ${data.address||"не указан"}`,`Оплата: ${data.payment}`,`Доставка: ${deliveryMethod}`,`Комментарий: ${data.comment||"нет"}`,"","Товары:",...lines,"",`Итого: ${money(total)}`].join("\n");
  if(sendWhatsApp){const waUrl="https://wa.me/77082736035?text="+encodeURIComponent(message);if(waWindow)waWindow.location.href=waUrl;else alert("Разрешите всплывающие окна, чтобы открыть WhatsApp.");}
+ window.fitfuelOrderSubmitting=false;
  cart={};save();form.reset();renderCart();closeCheckout();
  alert("Заказ сохранён в облачной базе. Проверьте WhatsApp и нажмите «Отправить».");
 }
