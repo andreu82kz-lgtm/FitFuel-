@@ -1,0 +1,16 @@
+# Preserve the current verification settings of deployed FitFuel functions.
+# create-order accepts guest checkout and validates signed-in users inside the handler.
+[functions.cdek-api]
+verify_jwt = false
+
+[functions.digital-delivery]
+verify_jwt = true
+
+[functions.digital-file-upload]
+verify_jwt = true
+
+[functions.avis-api]
+verify_jwt = true
+
+[functions.create-order]
+verify_jwt = false
