@@ -21,6 +21,19 @@
 - Для запроса CDEK frontend передаёт публичный ключ через apikey; не дублирует publishable key в Authorization Bearer.
 - Выбор server secret из SUPABASE_SECRET_KEYS использует именованную запись default, а не нестабильный Object.values()[0].
 
+## Сверка с текущей схемой Supabase (только чтение)
+
+Проверена фактическая схема проекта через read-only запросы к information_schema и pg_catalog; миграция не запускалась.
+
+- `orders.id` — uuid с default `gen_random_uuid()`; `created_at` — timestamptz с `now()`; `total` — numeric NOT NULL; `payment_status` — text NOT NULL с default `pending`.
+- Все существующие столбцы, используемые INSERT в новой RPC, уже присутствуют: `order_number, customer_name, customer_phone, address, payment, delivery_method, comment, items, total_kzt, total, user_id, status, payment_status`.
+- Текущие ограничения допускают `status='Новый'` и `payment_status='pending'`; ограничение `products.product_type` допускает `physical` и `digital`, как ожидает RPC.
+- `products` содержит необходимые `id, name, price, product_type, active`; типы соответствуют запросам Edge Function и SQL.
+- В production пока существует только старый RPC с 8 аргументами; его точная сигнатура совпадает с `DROP FUNCTION` в миграции. Таблицы `fitfuel_order_requests` и новых CDEK-столбцов пока нет — это ожидаемо, так как миграция ещё не применялась.
+- У `anon` и `authenticated` фактически остаются прямые права `INSERT` на `orders`. Это подтверждает блокер lockdown; права не менялись.
+
+Предварительный вывод: по проверенным столбцам, типам, значениям ограничений и старой сигнатуре RPC явного несовпадения с миграцией не обнаружено. Это не заменяет запуск миграции на отдельной тестовой копии и проверку фактического вызова новой RPC.
+
 ## Оставшиеся блокеры до выпуска
 
 ### 1. Старое прямое создание заказов пока не закрыто
