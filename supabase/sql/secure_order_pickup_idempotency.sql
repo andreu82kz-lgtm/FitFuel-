@@ -95,8 +95,10 @@ BEGIN
      OR pg_catalog.length(p_customer_phone) > 40 THEN
     RAISE EXCEPTION 'Укажите корректный телефон покупателя' USING ERRCODE = '22023';
   END IF;
-  IF p_payment IS NULL OR pg_catalog.length(p_payment) > 100
-     OR p_delivery_method IS NULL OR pg_catalog.length(p_delivery_method) > 120
+  IF nullif(pg_catalog.btrim(p_payment), '') IS NULL
+     OR pg_catalog.length(p_payment) > 100
+     OR nullif(pg_catalog.btrim(p_delivery_method), '') IS NULL
+     OR pg_catalog.length(p_delivery_method) > 120
      OR pg_catalog.length(coalesce(p_address, '')) > 1000
      OR pg_catalog.length(coalesce(p_comment, '')) > 1500
      OR pg_catalog.length(coalesce(p_cdek_city_name, '')) > 120
